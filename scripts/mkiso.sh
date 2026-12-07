@@ -31,6 +31,9 @@ cp "$parent/bin/kernel/kernel-fallback.elf" "$root/boot/kernel-fallback.elf"
 kver=$(sed -n "s/^KERNEL_VERSION=//p" "$parent/src/kernel/kconfig")
 mkdir -p "$root/lib/modules/$kver"
 [ -d "$parent/bin/modules" ] && cp "$parent/bin/modules/"*.so "$root/lib/modules/$kver/" 2>/dev/null || true
+for f in "$parent/bin/modules/"*.elf "$parent/bin/modules/"*.ko; do
+	if [ -f "$f" ]; then cp "$f" "$root/lib/modules/"; fi
+done
 cp "$limine_share/$efi" "$root/EFI/BOOT/$efi"
 sh "$here/scripts/make_esp_image.sh" "$root" "$root/boot/esp.img"
 cp "$staged/limine.conf" "$root/boot/limine/limine.conf"
