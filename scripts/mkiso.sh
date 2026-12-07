@@ -28,7 +28,9 @@ python3 "$here/scripts/gen_assets.py" --root "$parent" --iso "$root" --staged "$
 cp "$parent/bin/kernel/kernel-limine.elf" "$root/boot/kernel.elf"
 cp "$parent/bin/kernel/kernel-fallback.elf" "$root/boot/kernel-fallback.elf"
 [ -f "$parent/bin/kernel/kernel.map" ] && cp "$parent/bin/kernel/kernel.map" "$root/boot/kernel.map"
-[ -d "$parent/bin/modules" ] && cp -r "$parent/bin/modules/"* "$root/lib/modules/" 2>/dev/null || true
+kver=$(sed -n "s/^KERNEL_VERSION=//p" "$parent/src/kernel/kconfig")
+mkdir -p "$root/lib/modules/$kver"
+[ -d "$parent/bin/modules" ] && cp "$parent/bin/modules/"*.so "$root/lib/modules/$kver/" 2>/dev/null || true
 cp "$limine_share/$efi" "$root/EFI/BOOT/$efi"
 sh "$here/scripts/make_esp_image.sh" "$root" "$root/boot/esp.img"
 cp "$staged/limine.conf" "$root/boot/limine/limine.conf"
