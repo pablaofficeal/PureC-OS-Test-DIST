@@ -36,6 +36,14 @@ for f in "$parent/bin/modules/"*.elf "$parent/bin/modules/"*.ko; do
 done
 cp "$limine_share/$efi" "$root/EFI/BOOT/$efi"
 sh "$here/scripts/make_esp_image.sh" "$root" "$root/boot/esp.img"
+efi_shell=/usr/share/edk2-shell/x64/Shell_Full.efi
+if [ -f "$efi_shell" ]; then
+	mkdir -p "$root/EFI/tools"
+	cp "$efi_shell" "$root/EFI/tools/shell.efi"
+	printf '\n/UEFI Shell (UEFI only)\n    protocol: efi\n    path: boot():/EFI/tools/shell.efi\n' >> "$staged/limine.conf"
+else
+	echo "mkiso: $efi_shell not found, UEFI Shell entry skipped (pacman -S edk2-shell)" >&2
+fi
 cp "$staged/limine.conf" "$root/boot/limine/limine.conf"
 cp "$staged/limine.conf" "$root/limine.conf"
 cp "$limine_share/limine-bios.sys" "$limine_share/limine-bios-cd.bin" "$limine_share/limine-uefi-cd.bin" "$root/boot/limine/"
