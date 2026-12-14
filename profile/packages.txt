@@ -28,3 +28,4 @@ userspace
 video-backend
 vim
 wolfssl
+netsurf
