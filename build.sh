@@ -35,7 +35,7 @@ make -C "$parent" -j"$jobs" kernel
 make -j"$jobs" PARENT="$parent" programs
 make -j"$jobs" PARENT="$parent" chocolate-doom
 make -C programs/purec-os-pkg host
-make -C programs/PureC-OS-Core-Programs ROOT_DIR="$here" packages
+make -C programs/PureC-OS-Core-Programs ROOT_DIR="$here" extra packages
 make -C video-backend package
 make -C PureC-OS-LibGui package
 make -C userspace ROOT_DIR="$here" package

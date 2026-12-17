@@ -10,4 +10,6 @@ PUREC_ROOT ?= $(abspath $(DIST_DIR)/..)
 override ROOT_DIR := $(PUREC_ROOT)
 include $(PUREC_ROOT)/mk/toolchain.mk
 override ROOT_DIR := $(DIST_DIR)
-export PUREC_ROOT DIST_DIR
+# export: вложенные make (Core-Programs из mk/netsurf и т.п.) тоже должны
+# видеть дистр, а не уходить в корень ядра по своему ../..
+export PUREC_ROOT DIST_DIR ROOT_DIR

@@ -29,6 +29,9 @@ libraries:
 
 programs: libraries
 	$(MAKE) -C $(PARENT) programs
+	# pkg линкуется с bin/lib/libz.a, а её собирает только mk/netsurf — раньше
+	# работало лишь потому, что libz оставалась в bin/ от старых сборок.
+	$(MAKE) -C mk/netsurf zlib
 	@if test -f programs/purec-os-pkg/Makefile; then $(MAKE) -C programs/purec-os-pkg package; else echo "programs/purec-os-pkg not found: the image will have no pkg"; fi
 	$(MAKE) -C mk/netsurf curl
 
@@ -43,7 +46,7 @@ ports: libraries
 	$(MAKE) -C src/make
 
 packages: programs
-	$(CORE_MAKE) packages
+	$(CORE_MAKE) extra packages
 
 sdl2: libraries
 	$(MAKE) -C src/libsdl2
