@@ -20,7 +20,9 @@ def where(path):
     if not os.path.exists(full) and os.path.exists(os.path.join(KROOT, path)):
         return os.path.join(KROOT, path)
     return full
-sys.path.insert(0, HERE)
+# Инструменты пакетов (mkpkg, pkgsign, pkglib) живут в ядре: mk/pkg ядра.
+PKG_TOOLS = os.path.join(KROOT, "mk", "pkg")
+sys.path.insert(0, PKG_TOOLS)
 
 
 def read(path):
@@ -275,7 +277,7 @@ def main():
         if missing:
             print("skip %s: not built (%s)" % (port["name"], missing[0]), file=sys.stderr)
             continue
-        cmd = [sys.executable, os.path.join(HERE, "mkpkg.py"), "--name", port["name"],
+        cmd = [sys.executable, os.path.join(PKG_TOOLS, "mkpkg.py"), "--name", port["name"],
                "--version", "%s-%d" % (port["version"](), args.pkgrel or port["rel"]), "--desc", port["desc"], "-o", args.output] + files
         for dep in port.get("depend", []):
             cmd += ["--depend", dep]
@@ -286,7 +288,7 @@ def main():
         out = subprocess.run(cmd, check=True, stdout=subprocess.PIPE, text=True).stdout.strip().splitlines()[-1]
         asset = os.path.join(args.output, out)
         if args.sign:
-            subprocess.run([sys.executable, os.path.join(HERE, "pkgsign.py"), "sign", args.sign, asset, asset + ".sig"],
+            subprocess.run([sys.executable, os.path.join(PKG_TOOLS, "pkgsign.py"), "sign", args.sign, asset, asset + ".sig"],
                            check=True)
         built += 1
         print("built %s%s" % (out, " + .sig" if args.sign else ""))

@@ -78,7 +78,7 @@ def main():
         out.append(f"{name} {path}" + (f" {desc}" if desc else ""))
     open(conf_path, "w", encoding="utf-8").write("\n".join(out) + "\n")
     if os.path.exists(args.key):
-        signer = os.path.join(os.path.dirname(os.path.abspath(__file__)), "pkgsign.py")
+        signer = os.path.join(os.environ.get("PUREC_ROOT") or os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", ".."), "mk", "pkg", "pkgsign.py")
         for conf in ("repository.conf", "registry.conf"):
             path = os.path.join(args.registry, conf)
             if os.path.exists(path):
