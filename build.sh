@@ -27,14 +27,18 @@ mkdir -p "$work" "$out"
 rm -rf "$work/repo" "$work/stage" "$work/stage.conf"
 mkdir -p "$work/repo"
 
-cd "$parent"
-make -j"$jobs" kernel programs
-make -j"$jobs" chocolate-doom
+# Ядро собирается в родителе, всё остальное (порты, пакеты, стол) — тут.
+PUREC_ROOT=$parent
+export PUREC_ROOT
+cd "$here"
+make -C "$parent" -j"$jobs" kernel
+make -j"$jobs" PARENT="$parent" programs
+make -j"$jobs" PARENT="$parent" chocolate-doom
 make -C programs/purec-os-pkg host
-make -C programs/PureC-OS-Core-Programs packages
+make -C programs/PureC-OS-Core-Programs ROOT_DIR="$here" packages
 make -C video-backend package
 make -C PureC-OS-LibGui package
-make -C userspace ROOT_DIR="$parent" BIN_DIR="$parent/bin" package
+make -C userspace ROOT_DIR="$here" package
 cp bin/video-backend/video-backend-*.pkg.tar.gz* bin/libgui/libgui-*.pkg.tar.gz* bin/repo/userspace-*.pkg.tar.gz* bin/core-repo/
 
 for p in $(grep -v '^#' "$here/profile/packages.txt" | awk 'NF{print $1}'); do
@@ -55,7 +59,7 @@ for f in bin/core-repo/*.pkg.tar.gz; do
 	fi
 done
 
-sh "$here/scripts/stage.sh" "$parent" "$work/repo" "$work/stage" "$parent/programs/purec-os-pkg/build/host/pkg"
+sh "$here/scripts/stage.sh" "$parent" "$work/repo" "$work/stage" "$here/programs/purec-os-pkg/build/host/pkg"
 
 for p in $(grep -v '^#' "$here/profile/packages.txt" | awk 'NF{print $1}'); do
 	ls "$work/stage/var/lib/pkg/local" | grep -q "^$p-[0-9]" || { echo "package $p missing in staging" >&2; exit 1; }

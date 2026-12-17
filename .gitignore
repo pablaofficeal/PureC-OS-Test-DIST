@@ -1,2 +1,16 @@
 out/
 staging/
+*.pyc
+__pycache__/
+# Скачанные исходники портов (fetch.sh), в git не идут
+/binutils/
+/gcc/
+/cpython/
+/cxx-libs/
+/nasm/
+/openssl/
+/qt-src/
+/ladybird-src/
+/sqlite/
+/git/
+/netsurf-libs/
