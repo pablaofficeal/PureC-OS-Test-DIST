@@ -1,0 +1,6 @@
+prefix=/home/pabla/PureC-OS/PureC-OS-Test-DIST/bin/ns-stage
+Name: zlib
+Description: zlib
+Version: 1.3.1
+Libs: -L/home/pabla/PureC-OS/PureC-OS-Test-DIST/bin/ns-stage/lib -lz
+Cflags: -I/home/pabla/PureC-OS/PureC-OS-Test-DIST/bin/ns-stage/include
