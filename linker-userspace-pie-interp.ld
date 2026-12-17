@@ -1,1 +1,0 @@
-../linker-userspace-pie-interp.ld

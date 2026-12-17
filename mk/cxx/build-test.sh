@@ -3,6 +3,8 @@
 # Usage: build-test.sh [source.cpp ...]; default builds every tests/cxx/*.cpp.
 set -e
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
+# Корень ядра: libc и линкер-скрипты берём оттуда, а собираем в свой bin/.
+KROOT="${PUREC_ROOT:-$(cd "$ROOT/.." && pwd)}"
 BIN_DIR="${BIN_DIR:-$ROOT/bin}"
 STAGE="${CXX_STAGE:-$BIN_DIR/cxx-stage}"
 OUT="$BIN_DIR/cxx-test"
@@ -17,9 +19,9 @@ for source in "$@"; do
   name="$(basename "$source" .cpp)"
   clang++ --target=x86_64-unknown-elf -D__purec__=1 $CXX_FLAGS -m64 -mno-red-zone \
     -fno-stack-protector -fno-pic -mcmodel=small -nostdinc -nostdinc++ \
-    -isystem "$STAGE/include/c++/v1" -isystem "$RESOURCE_INCLUDE" -isystem "$ROOT/programs/PureC-OS-Core-Programs/libc/include/hosted" \
+    -isystem "$STAGE/include/c++/v1" -isystem "$RESOURCE_INCLUDE" -isystem "$KROOT/programs/PureC-OS-Core-Programs/libc/include/hosted" \
     -c "$source" -o "$OUT/$name.o"
-  x86_64-elf-ld --eh-frame-hdr -T "$ROOT/linker-userspace-cxx.ld" -o "$OUT/$name" "$BIN_DIR/lib/crt0.o" "$OUT/$name.o" \
+  x86_64-elf-ld --eh-frame-hdr -T "$KROOT/linker-userspace-cxx.ld" -o "$OUT/$name" "$BIN_DIR/lib/crt0.o" "$OUT/$name.o" \
     "$STAGE/lib/libc++.a" "$STAGE/lib/libc++abi.a" $UNWIND "$BIN_DIR/lib/libpurefs.a" "$BIN_DIR/lib/libpurec.a" $LIBGCC \
     2>&1 | grep -v "GNU-stack\|deprecated" || true
   echo "built $OUT/$name"

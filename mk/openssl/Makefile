@@ -9,7 +9,7 @@ LIBGCC := $(shell $(CC) -print-libgcc-file-name)
 PROGRAM_DIR := $(BIN_DIR)/programs
 
 OPENSSL_CPPFLAGS := -isystem $(HOSTED)
-OPENSSL_LDFLAGS := -Wl,-T,$(ROOT_DIR)/linker-userspace.ld -Wl,-S $(BIN_DIR)/lib/crt0.o
+OPENSSL_LDFLAGS := -Wl,-T,$(PUREC_ROOT)/linker-userspace.ld -Wl,-S $(BIN_DIR)/lib/crt0.o
 OPENSSL_LIBS := -Wl,--start-group $(BIN_DIR)/lib/libpurefs.a $(BIN_DIR)/lib/libpurec.a $(LIBGCC) -Wl,--end-group
 
 OPENSSL_OPTS := no-shared no-module no-dso no-async no-ktls \

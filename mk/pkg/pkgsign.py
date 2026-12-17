@@ -1,1 +1,0 @@
-../../../mk/pkg/pkgsign.py

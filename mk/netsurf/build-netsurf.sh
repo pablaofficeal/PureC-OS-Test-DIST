@@ -1,7 +1,9 @@
 #!/bin/sh
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
+# Корень ядра: libc и линкер-скрипты берём оттуда, а собираем в свой bin/.
+KROOT="${PUREC_ROOT:-$(cd "$ROOT/.." && pwd)}"
 STAGE="$ROOT/bin/ns-stage"
-H="$ROOT/programs/PureC-OS-Core-Programs/libc/include/hosted"
+H="$KROOT/programs/PureC-OS-Core-Programs/libc/include/hosted"
 LOG="$STAGE/netsurf-core.log"
 export PKG_CONFIG_LIBDIR="$STAGE/lib/pkgconfig"
 export PKG_CONFIG_PATH=

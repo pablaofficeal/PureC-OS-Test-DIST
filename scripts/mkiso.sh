@@ -5,6 +5,8 @@ parent=$1
 stage=$2
 work=$3
 iso=$4
+# Ядро и модули дистр собирает в свой bin/, а не в bin/ ядра.
+bin=${BIN_DIR:-$here/bin}
 efi=BOOTX64.EFI
 
 limine_share=""
@@ -22,16 +24,16 @@ staged=$work/staged
 rm -rf "$root" "$staged"
 mkdir -p "$root/boot/limine" "$root/EFI/BOOT" "$root/bin/program" "$root/lib/modules" "$root/lib/firmware" "$staged"
 
-python3 "$here/scripts/gen_assets.py" --root "$parent" --iso "$root" --staged "$staged" \
-	--modules "$parent/bin/modules" --stage "$stage" --overlay "$here/profile/overlay" --compact
+python3 "$here/scripts/gen_assets.py" --root "$parent" --bin "$bin" --iso "$root" --staged "$staged" \
+	--modules "$bin/modules" --stage "$stage" --overlay "$here/profile/overlay" --compact
 
-cp "$parent/bin/kernel/kernel-limine.elf" "$root/boot/kernel.elf"
-cp "$parent/bin/kernel/kernel-fallback.elf" "$root/boot/kernel-fallback.elf"
-[ -f "$parent/bin/kernel/kernel.map" ] && cp "$parent/bin/kernel/kernel.map" "$root/boot/kernel.map"
+cp "$bin/kernel/kernel-limine.elf" "$root/boot/kernel.elf"
+cp "$bin/kernel/kernel-fallback.elf" "$root/boot/kernel-fallback.elf"
+[ -f "$bin/kernel/kernel.map" ] && cp "$bin/kernel/kernel.map" "$root/boot/kernel.map"
 kver=$(sed -n "s/^KERNEL_VERSION=//p" "$parent/src/kernel/kconfig")
 mkdir -p "$root/lib/modules/$kver"
-[ -d "$parent/bin/modules" ] && cp "$parent/bin/modules/"*.so "$root/lib/modules/$kver/" 2>/dev/null || true
-for f in "$parent/bin/modules/"*.elf "$parent/bin/modules/"*.ko; do
+[ -d "$bin/modules" ] && cp "$bin/modules/"*.so "$root/lib/modules/$kver/" 2>/dev/null || true
+for f in "$bin/modules/"*.elf "$bin/modules/"*.ko; do
 	if [ -f "$f" ]; then cp "$f" "$root/lib/modules/"; fi
 done
 cp "$limine_share/$efi" "$root/EFI/BOOT/$efi"

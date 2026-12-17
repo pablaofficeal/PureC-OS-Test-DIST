@@ -1,17 +1,22 @@
 PARENT ?= ..
 ISO_NAME ?= purec-test-dist
 
-# Порты, сабмодули и исходники живут тут, ядро, libc и bin/ — в $(PARENT).
-# mk/toolchain.mk тут — прокладка, которая берёт настоящий из ядра.
+# Порты, сабмодули и исходники живут тут. Из ядра ($(PARENT)) берём только
+# исходники. Всё собранное — ядро, модули, libc, программы, порты — лежит в
+# своём bin/ дистра; в дерево ядра (bin/, db/, libxcrypt/build, acpi/build)
+# дистр не пишет ничего. mk/toolchain.mk тут — прокладка к настоящему.
 override DIST_DIR := $(CURDIR)
 PUREC_ROOT := $(abspath $(PARENT))
-# Своего bin/ у дистра нет: всё собранное идёт в bin/ ядра.
-BIN_DIR := $(PUREC_ROOT)/bin
-export PUREC_ROOT BIN_DIR
+BIN_DIR := $(DIST_DIR)/bin
+CRYPT_BUILD := $(BIN_DIR)/obj/libxcrypt
+export PUREC_ROOT BIN_DIR CRYPT_BUILD
 
-CORE := programs/PureC-OS-Core-Programs
-# Core-Programs лежит в ядре (тут симлинк): без ROOT_DIR он не увидит
-# vim/tcc/curl/wolfssl/pkg, которые теперь в дистре.
+# Ядро, libc и консольные программы собираются make'ом ядра, но в наш bin/.
+KERNEL_MAKE = $(MAKE) -C $(PUREC_ROOT) BIN_DIR=$(BIN_DIR) CRYPT_BUILD=$(CRYPT_BUILD) \
+	ACPI_BUILD=$(BIN_DIR)/obj/acpi BUILD_DB=$(BIN_DIR)/builds.db
+
+CORE := $(PUREC_ROOT)/programs/PureC-OS-Core-Programs
+# Core-Programs лежит в ядре: с ROOT_DIR=дистр он видит vim/tcc/curl/wolfssl/pkg.
 CORE_MAKE = $(MAKE) -C $(CORE) ROOT_DIR=$(DIST_DIR)
 
 .PHONY: all iso clean distclean kernel libraries programs ports packages \
@@ -23,14 +28,14 @@ iso:
 	PARENT="$(PARENT)" ISO_NAME="$(ISO_NAME)" sh ./build.sh
 
 kernel:
-	$(MAKE) -C $(PARENT) kernel
+	$(KERNEL_MAKE) kernel
 
 libraries:
-	$(MAKE) -C $(PARENT) libraries
+	$(KERNEL_MAKE) libraries
 	$(MAKE) -C src/libaudio
 
 programs: libraries
-	$(MAKE) -C $(PARENT) programs
+	$(KERNEL_MAKE) programs
 	# pkg линкуется с bin/lib/libz.a, а её собирает только mk/netsurf — раньше
 	# работало лишь потому, что libz оставалась в bin/ от старых сборок.
 	$(MAKE) -C mk/netsurf zlib
@@ -67,7 +72,7 @@ userspace:
 	$(MAKE) -C userspace ROOT_DIR=$(DIST_DIR)
 
 clean:
-	rm -rf staging
+	rm -rf staging bin
 
 distclean: clean
 	rm -rf out
@@ -75,7 +80,7 @@ distclean: clean
 help:
 	@echo ""
 	@echo "  make                 Live ISO (out/$(ISO_NAME).iso)"
-	@echo "  make kernel          kernel and modules in PARENT ($(PARENT))"
+	@echo "  make kernel          kernel and modules from PARENT ($(PARENT)) into bin/"
 	@echo "  make programs        core programs, pkg, curl"
 	@echo "  make ports           lua, tcc, vim, curl, micropython, git, openssl, nasm, binutils, gcc, make"
 	@echo "  make packages        core packages into bin/core-repo"

@@ -8,7 +8,7 @@ DOOM_DIR := $(patsubst %/,%,$(dir $(DOOM_SRC)))
 OBJ_DIR := $(BIN_DIR)/obj/doom
 LIB_DIR := $(BIN_DIR)/lib
 PROGRAM_DIR := $(BIN_DIR)/programs
-LINKER_SCRIPT := $(ROOT_DIR)/linker-userspace.ld
+LINKER_SCRIPT := $(PUREC_ROOT)/linker-userspace.ld
 LIBVB := $(BIN_DIR)/video-backend/libvb.a
 TARGET := $(PROGRAM_DIR)/doomgeneric
 

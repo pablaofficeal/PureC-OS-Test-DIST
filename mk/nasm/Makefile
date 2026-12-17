@@ -8,7 +8,7 @@ LIBGCC := $(shell $(CC) -print-libgcc-file-name)
 PROGRAM_DIR := $(BIN_DIR)/programs
 
 NASM_CFLAGS := $(filter-out -O1 -g,$(USER_CFLAGS)) -O2 -D__unix__ -isystem $(HOSTED)
-NASM_LDFLAGS := -nostdlib -static -Wl,-T,$(ROOT_DIR)/linker-userspace.ld -Wl,-S $(BIN_DIR)/lib/crt0.o
+NASM_LDFLAGS := -nostdlib -static -Wl,-T,$(PUREC_ROOT)/linker-userspace.ld -Wl,-S $(BIN_DIR)/lib/crt0.o
 NASM_LIBS := -Wl,--start-group $(BIN_DIR)/lib/libpurefs.a $(BIN_DIR)/lib/libpurec.a $(LIBGCC) -Wl,--end-group
 LIBS_STAMP := $(BIN_DIR)/lib/libpurec.a $(BIN_DIR)/lib/libpurefs.a $(BIN_DIR)/lib/crt0.o
 

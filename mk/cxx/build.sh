@@ -4,6 +4,8 @@
 # one at a time as the PureC libc grows (threads, wide chars, locale, exceptions).
 set -e
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
+# Корень ядра: libc и линкер-скрипты берём оттуда, а собираем в свой bin/.
+KROOT="${PUREC_ROOT:-$(cd "$ROOT/.." && pwd)}"
 BIN_DIR="${BIN_DIR:-$ROOT/bin}"
 SRC="${CXX_LIBS_DIR:-$ROOT/cxx-libs}/llvm-project"
 BUILD="$BIN_DIR/cxx-build"
@@ -21,7 +23,7 @@ CXX_UNWIND="${CXX_UNWIND:-$CXX_EXCEPTIONS}"
 sh "$ROOT/mk/cxx/patch.sh"
 
 RESOURCE_INCLUDE="$(clang --print-resource-dir)/include"
-LIBC_INCLUDE="$ROOT/programs/PureC-OS-Core-Programs/libc/include/hosted"
+LIBC_INCLUDE="$KROOT/programs/PureC-OS-Core-Programs/libc/include/hosted"
 TARGET="x86_64-unknown-elf"
 COMMON="--target=$TARGET -D__purec__=1 -m64 -mno-red-zone -fno-stack-protector -fno-pic -mcmodel=small -nostdinc -isystem $RESOURCE_INCLUDE -isystem $LIBC_INCLUDE"
 

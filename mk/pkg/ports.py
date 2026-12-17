@@ -7,13 +7,13 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, "..", ".."))
-# Корень ядра и его bin/: своего bin/ у дистра нет, собранное лежит у ядра.
+# Корень ядра (исходники) и свой bin/ дистра (всё собранное).
 KROOT = os.environ.get("PUREC_ROOT") or os.path.abspath(os.path.join(ROOT, ".."))
-BIN = os.environ.get("BIN_DIR") or os.path.join(KROOT, "bin")
+BIN = os.environ.get("BIN_DIR") or os.path.join(ROOT, "bin")
 
 
 def where(path):
-    """Путь из списков пакетов: bin/... — в bin/ ядра, src/... и прочее ядерное — в ядре."""
+    """Путь из списков пакетов: bin/... — в bin/ дистра, src/... и прочее ядерное — в ядре."""
     if path == "bin" or path.startswith("bin/"):
         return os.path.join(BIN, path[4:])
     full = where(path)

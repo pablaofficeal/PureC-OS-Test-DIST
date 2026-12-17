@@ -5,7 +5,7 @@ GM_DIR ?= $(ROOT_DIR)/gnumake
 OBJ_DIR := $(BIN_DIR)/obj/gnumake
 LIB_DIR := $(BIN_DIR)/lib
 PROGRAM_DIR := $(BIN_DIR)/programs
-LINKER_SCRIPT := $(ROOT_DIR)/linker-userspace.ld
+LINKER_SCRIPT := $(PUREC_ROOT)/linker-userspace.ld
 TARGET := $(PROGRAM_DIR)/make
 
 GM_SOURCES := ar arscan commands default dir expand file function getopt getopt1 \

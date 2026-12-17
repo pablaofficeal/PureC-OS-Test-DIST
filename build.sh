@@ -27,16 +27,18 @@ mkdir -p "$work" "$out"
 rm -rf "$work/repo" "$work/stage" "$work/stage.conf"
 mkdir -p "$work/repo"
 
-# Ядро собирается в родителе, всё остальное (порты, пакеты, стол) — тут.
+# Из родителя берём только исходники ядра. Всё собранное — в свой bin/,
+# в дерево ядра ничего не пишем (см. KERNEL_MAKE в Makefile).
 PUREC_ROOT=$parent
-BIN_DIR=$parent/bin
-export PUREC_ROOT BIN_DIR
+BIN_DIR=$here/bin
+CRYPT_BUILD=$BIN_DIR/obj/libxcrypt
+export PUREC_ROOT BIN_DIR CRYPT_BUILD
 cd "$here"
-make -C "$parent" -j"$jobs" kernel
+make -j"$jobs" PARENT="$parent" kernel
 make -j"$jobs" PARENT="$parent" programs
 make -j"$jobs" PARENT="$parent" chocolate-doom
 make -C programs/purec-os-pkg host
-make -C programs/PureC-OS-Core-Programs ROOT_DIR="$here" extra packages
+make -C "$parent/programs/PureC-OS-Core-Programs" ROOT_DIR="$here" extra packages
 make -C video-backend package
 make -C PureC-OS-LibGui package
 make -C userspace ROOT_DIR="$here" package

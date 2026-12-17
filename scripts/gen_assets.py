@@ -175,6 +175,7 @@ BOOT_MODULES = ("crypt", "acpi")
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--root", required=True)
+    parser.add_argument("--bin", help="build output dir for bin/... entries (default <root>/bin)")
     parser.add_argument("--iso", required=True)
     parser.add_argument("--staged", required=True)
     parser.add_argument("--modules")
@@ -194,7 +195,11 @@ def main():
         module = entry["module"]
         if module in staged_modules:
             continue
-        src = os.path.join(args.root, entry["stage"])
+        stage_path = entry["stage"]
+        if args.bin and stage_path.startswith("bin/"):
+            src = os.path.join(args.bin, stage_path[4:])
+        else:
+            src = os.path.join(args.root, stage_path)
         if not os.path.isfile(src):
             if entry["required"]:
                 raise SystemExit("missing REQUIRED stage file: %s" % src)

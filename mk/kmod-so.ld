@@ -1,1 +1,0 @@
-../../mk/kmod-so.ld

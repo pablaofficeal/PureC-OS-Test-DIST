@@ -8,7 +8,7 @@ LIBGCC := $(shell $(CC) -print-libgcc-file-name)
 PROGRAM_DIR := $(BIN_DIR)/programs
 
 GIT_CFLAGS := $(filter-out -O1,$(USER_CFLAGS)) -O2 -w -isystem $(HOSTED) -isystem $(STAGE)/include -D_GNU_SOURCE
-GIT_LDFLAGS := -nostdlib -static -Wl,-T,$(ROOT_DIR)/linker-userspace.ld -Wl,-S $(BIN_DIR)/lib/crt0.o
+GIT_LDFLAGS := -nostdlib -static -Wl,-T,$(PUREC_ROOT)/linker-userspace.ld -Wl,-S $(BIN_DIR)/lib/crt0.o
 GIT_LIBS := -Wl,--start-group $(STAGE)/lib/libcurl.a $(STAGE)/lib/libssl.a $(STAGE)/lib/libcrypto.a $(STAGE)/lib/libz.a \
 	$(BIN_DIR)/lib/libpurefs.a $(BIN_DIR)/lib/libpurec.a $(LIBGCC) -Wl,--end-group
 
