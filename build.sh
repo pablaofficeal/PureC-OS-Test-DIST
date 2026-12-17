@@ -29,7 +29,8 @@ mkdir -p "$work/repo"
 
 # Ядро собирается в родителе, всё остальное (порты, пакеты, стол) — тут.
 PUREC_ROOT=$parent
-export PUREC_ROOT
+BIN_DIR=$parent/bin
+export PUREC_ROOT BIN_DIR
 cd "$here"
 make -C "$parent" -j"$jobs" kernel
 make -j"$jobs" PARENT="$parent" programs
@@ -39,18 +40,18 @@ make -C programs/PureC-OS-Core-Programs ROOT_DIR="$here" extra packages
 make -C video-backend package
 make -C PureC-OS-LibGui package
 make -C userspace ROOT_DIR="$here" package
-cp bin/video-backend/video-backend-*.pkg.tar.gz* bin/libgui/libgui-*.pkg.tar.gz* bin/repo/userspace-*.pkg.tar.gz* bin/core-repo/
+cp "$BIN_DIR"/video-backend/video-backend-*.pkg.tar.gz* "$BIN_DIR"/libgui/libgui-*.pkg.tar.gz* "$BIN_DIR"/repo/userspace-*.pkg.tar.gz* "$BIN_DIR"/core-repo/
 
 for p in $(grep -v '^#' "$here/profile/packages.txt" | awk 'NF{print $1}'); do
 	if ! line=$(grep "^$p " Trusted/repository.conf); then
-		ls bin/core-repo/"$p"-[0-9]*.pkg.tar.gz >/dev/null 2>&1 && continue
+		ls "$BIN_DIR"/core-repo/"$p"-[0-9]*.pkg.tar.gz >/dev/null 2>&1 && continue
 		echo "package $p not in Trusted/repository.conf or bin/core-repo" >&2
 		exit 1
 	fi
 	rel=$(echo "$line" | awk '{print $2}')
 	cp "Trusted/$rel" "Trusted/$rel.sig" "$work/repo/"
 done
-for f in bin/core-repo/*.pkg.tar.gz; do
+for f in "$BIN_DIR"/core-repo/*.pkg.tar.gz; do
 	base=$(basename "$f")
 	pkg=${base%%-[0-9]*}
 	if grep -qx "$pkg" "$here/profile/packages.txt"; then

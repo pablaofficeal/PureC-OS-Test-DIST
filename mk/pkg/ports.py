@@ -7,11 +7,24 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, "..", ".."))
+# Корень ядра и его bin/: своего bin/ у дистра нет, собранное лежит у ядра.
+KROOT = os.environ.get("PUREC_ROOT") or os.path.abspath(os.path.join(ROOT, ".."))
+BIN = os.environ.get("BIN_DIR") or os.path.join(KROOT, "bin")
+
+
+def where(path):
+    """Путь из списков пакетов: bin/... — в bin/ ядра, src/... и прочее ядерное — в ядре."""
+    if path == "bin" or path.startswith("bin/"):
+        return os.path.join(BIN, path[4:])
+    full = where(path)
+    if not os.path.exists(full) and os.path.exists(os.path.join(KROOT, path)):
+        return os.path.join(KROOT, path)
+    return full
 sys.path.insert(0, HERE)
 
 
 def read(path):
-    with open(os.path.join(ROOT, path), "r", errors="replace") as f:
+    with open(where(path), "r", errors="replace") as f:
         return f.read()
 
 
@@ -132,13 +145,13 @@ def tcc_version():
 
 
 def git_version():
-    m = re.search(r"v?(\d+\.\d+\.\d+)", read("mk/git/versions.txt")) if os.path.exists(os.path.join(ROOT, "mk/git/versions.txt")) else None
+    m = re.search(r"v?(\d+\.\d+\.\d+)", read("mk/git/versions.txt")) if os.path.exists(where("mk/git/versions.txt")) else None
     return m.group(1) if m else "2.0.0"
 
 
 def header_tree(srcdir, destdir):
     out = []
-    base = os.path.join(ROOT, srcdir)
+    base = where(srcdir)
     for root, dirs, names in os.walk(base):
         dirs.sort()
         for name in sorted(names):
@@ -150,7 +163,7 @@ def header_tree(srcdir, destdir):
 
 def full_tree(srcdir, destdir):
     out = []
-    base = os.path.join(ROOT, srcdir)
+    base = where(srcdir)
     for root, dirs, names in os.walk(base):
         dirs.sort()
         for name in sorted(names):
@@ -161,7 +174,7 @@ def full_tree(srcdir, destdir):
 
 def header_files(srcdir, destdir, pattern):
     out = []
-    base = os.path.join(ROOT, srcdir)
+    base = where(srcdir)
     if not os.path.isdir(base):
         return out
     for name in sorted(os.listdir(base)):
@@ -253,7 +266,7 @@ def main():
         files = []
         missing = []
         for dest, src in port["files"]:
-            full = os.path.join(ROOT, src)
+            full = where(src)
             if os.path.isfile(full):
                 files.append("--file")
                 files.append("%s=%s" % (dest, full))

@@ -5,7 +5,9 @@ ISO_NAME ?= purec-test-dist
 # mk/toolchain.mk тут — прокладка, которая берёт настоящий из ядра.
 override DIST_DIR := $(CURDIR)
 PUREC_ROOT := $(abspath $(PARENT))
-export PUREC_ROOT
+# Своего bin/ у дистра нет: всё собранное идёт в bin/ ядра.
+BIN_DIR := $(PUREC_ROOT)/bin
+export PUREC_ROOT BIN_DIR
 
 CORE := programs/PureC-OS-Core-Programs
 # Core-Programs лежит в ядре (тут симлинк): без ROOT_DIR он не увидит

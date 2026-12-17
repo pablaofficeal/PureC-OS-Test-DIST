@@ -10,6 +10,8 @@ PUREC_ROOT ?= $(abspath $(DIST_DIR)/..)
 override ROOT_DIR := $(PUREC_ROOT)
 include $(PUREC_ROOT)/mk/toolchain.mk
 override ROOT_DIR := $(DIST_DIR)
+# Всё собранное складываем в bin/ ядра: там же crt0.o и libc. Своего bin/ у дистра нет.
+override BIN_DIR := $(PUREC_ROOT)/bin
 # export: вложенные make (Core-Programs из mk/netsurf и т.п.) тоже должны
 # видеть дистр, а не уходить в корень ядра по своему ../..
-export PUREC_ROOT DIST_DIR ROOT_DIR
+export PUREC_ROOT DIST_DIR ROOT_DIR BIN_DIR
