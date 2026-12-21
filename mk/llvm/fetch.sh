@@ -30,9 +30,9 @@ printf '%s  %s\n' "${SHA256}" "${archive}" | sha256sum --check --status
 
 # Тесты, доки и всякие lldb/flang/mlir нам не нужны, не распаковываем их вообще.
 tar -xf "${archive}" -C "${work_dir}" --no-wildcards-match-slash \
-    --exclude="${NAME}/*/test" --exclude="${NAME}/*/unittests" --exclude="${NAME}/*/docs" \
+    --exclude="${NAME}/*/test" --exclude="${NAME}/*/unittests" --exclude="${NAME}/*/docs" --exclude="${NAME}/libc/benchmarks" --exclude="${NAME}/libc/fuzzing" --exclude="${NAME}/libc/utils" \
     "${NAME}/llvm" "${NAME}/clang" "${NAME}/lld" "${NAME}/cmake" "${NAME}/third-party" \
-    "${NAME}/libunwind/include"
+    "${NAME}/libunwind/include" "${NAME}/libc"
 mkdir -p "${DEST}"
 cp -a "${work_dir}/${NAME}/." "${DEST}/"
 
