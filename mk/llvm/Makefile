@@ -53,11 +53,12 @@ all: $(BUILD)/.built
 	cp $(ROOT_DIR)/mk/llvm/etc/clang/*.cfg $(PROGRAM_DIR)/
 
 $(BUILD)/build.ninja: $(LIBS_STAMP)
+	sh $(ROOT_DIR)/mk/llvm/patch.sh
 	@mkdir -p $(BUILD)
 	cmake $(CMAKE_FLAGS)
 
 $(BUILD)/.built: $(BUILD)/build.ninja FORCE
-	$(NICE) ninja -C $(BUILD) -j$(JOBS) $(TARGETS)
+	$(NICE) ninja -C $(BUILD) -k 0 -j$(JOBS) $(TARGETS)
 	@touch $@
 
 FORCE:
