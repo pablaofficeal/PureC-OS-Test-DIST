@@ -48,6 +48,10 @@ set(CMAKE_C_FLAGS_INIT
     "${PUREC_COMMON_FLAGS} -isystem ${PUREC_CLANG_RESOURCE}/include -isystem ${PUREC_SYSROOT}/include -isystem ${PUREC_NS_STAGE}/include -isystem ${PUREC_LIBC_INCLUDE}")
 set(CMAKE_CXX_FLAGS_INIT
     "${PUREC_COMMON_FLAGS} -nostdinc++ -fexceptions -frtti -isystem ${PUREC_CXX_STAGE}/include/c++/v1 -isystem ${PUREC_CLANG_RESOURCE}/include -isystem ${PUREC_SYSROOT}/include -isystem ${PUREC_NS_STAGE}/include -isystem ${PUREC_LIBC_INCLUDE}")
+if(DEFINED ENV{PUREC_EXTRA_CFLAGS})
+  set(CMAKE_C_FLAGS_INIT "${CMAKE_C_FLAGS_INIT} $ENV{PUREC_EXTRA_CFLAGS}")
+  set(CMAKE_CXX_FLAGS_INIT "${CMAKE_CXX_FLAGS_INIT} $ENV{PUREC_EXTRA_CFLAGS}")
+endif()
 set(CMAKE_ASM_FLAGS_INIT "--target=x86_64-unknown-elf -m64")
 
 set(CMAKE_FIND_ROOT_PATH "${PUREC_SYSROOT}" "${PUREC_NS_STAGE}" "${PUREC_CXX_STAGE}")
