@@ -5,7 +5,7 @@
 for a in "$@"; do
 	shift
 	case $a in
-	-Wl,--color-diagnostics*) ;;
+	-Wl,--color-diagnostics*|-fno-pie|-fno-pic|-Xlinker) ;;
 	-Wl,*) old=$IFS; IFS=,; set -- "$@" ${a#-Wl,}; IFS=$old ;;
 	*) set -- "$@" "$a" ;;
 	esac
