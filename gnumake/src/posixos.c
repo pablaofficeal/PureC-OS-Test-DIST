@@ -113,11 +113,17 @@ make_job_rfd ()
   /* Pretend we succeeded.  */
   return 0;
 #else
-  EINTRLOOP (job_rfd, dup (job_fds[0]));
-  if (job_rfd >= 0)
-    fd_noinherit (job_rfd);
+  /* PureC: SIGCHLD may close job_rfd and reset it to -1 before we return, so
+     report the result of dup() itself, not the current value of job_rfd.  */
+  int fd;
+  EINTRLOOP (fd, dup (job_fds[0]));
+  if (fd >= 0)
+    {
+      fd_noinherit (fd);
+      job_rfd = fd;
+    }
 
-  return job_rfd;
+  return fd;
 #endif
 }
 

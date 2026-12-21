@@ -216,7 +216,7 @@ PORTS = [
      "files": [("usr/bin/lua", "bin/programs/lua")]},
     {"name": "micropython", "version": lambda: "1.0.0", "rel": 1, "desc": "Python for small systems",
      "files": [("usr/bin/micropython", "bin/programs/micropython")]},
-    {"name": "make", "version": make_version, "rel": 2, "desc": "GNU make",
+    {"name": "make", "version": make_version, "rel": 5, "desc": "GNU make",
      "files": [("usr/bin/make", "bin/programs/make")]},
     {"name": "git", "version": git_version, "rel": 1, "desc": "Distributed version control",
      "files": [("usr/bin/git", "bin/programs/git"), ("usr/libexec/git-core/git", "bin/programs/git"),
