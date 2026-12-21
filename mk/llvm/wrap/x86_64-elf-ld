@@ -1,0 +1,13 @@
+#!/bin/sh
+# Прокладка для сборки LLVM: CMake зовёт линкер напрямую, а LLVM суёт туда
+# флаги в формате драйвера (-Wl,a,b). Разворачиваем их и выкидываем то,
+# что GNU ld не знает.
+for a in "$@"; do
+	shift
+	case $a in
+	-Wl,--color-diagnostics*) ;;
+	-Wl,*) old=$IFS; IFS=,; set -- "$@" ${a#-Wl,}; IFS=$old ;;
+	*) set -- "$@" "$a" ;;
+	esac
+done
+exec /usr/bin/x86_64-elf-ld "$@"

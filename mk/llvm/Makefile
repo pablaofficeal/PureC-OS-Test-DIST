@@ -38,6 +38,7 @@ CMAKE_FLAGS := -G Ninja -S $(LLVM_SRC) -B $(BUILD) \
 
 # bit.h без __linux__ лезет в machine/endian.h, у нас только endian.h
 export PUREC_EXTRA_CFLAGS := -include endian.h
+export PATH := $(ROOT_DIR)/mk/llvm/wrap:$(PATH)
 
 .NOTPARALLEL:
 .PHONY: all clean FORCE
