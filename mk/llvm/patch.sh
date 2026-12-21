@@ -21,3 +21,11 @@ open(p,'w').write(s)
 PY
 fi
 grep -q "__purec__" "$F" || { echo "mk/llvm/patch.sh: Path.inc не пропатчен" >&2; exit 1; }
+
+# getMainExecutable: путь к себе ищем по argv[0] и PATH, как на OpenBSD/Haiku.
+# Без этого clang не знает, где лежит, и при compile+link запускает cc1 как "" -> ENOENT.
+if ! grep -q "defined(__HAIKU__) || defined(__purec__)" "$F"; then
+  sed -i 's|^#elif defined(__OpenBSD__) \|\| defined(__HAIKU__)$|#elif defined(__OpenBSD__) \|\| defined(__HAIKU__) \|\| defined(__purec__)|' "$F"
+  sed -i '128s|^#if defined(__FreeBSD__) |#if defined(__purec__) \|\| defined(__FreeBSD__) |' "$F"
+fi
+grep -q "defined(__HAIKU__) || defined(__purec__)" "$F" || { echo "mk/llvm/patch.sh: getMainExecutable не пропатчен" >&2; exit 1; }
