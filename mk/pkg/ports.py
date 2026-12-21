@@ -16,7 +16,7 @@ def where(path):
     """Путь из списков пакетов: bin/... — в bin/ дистра, src/... и прочее ядерное — в ядре."""
     if path == "bin" or path.startswith("bin/"):
         return os.path.join(BIN, path[4:])
-    full = where(path)
+    full = os.path.join(ROOT, path)
     if not os.path.exists(full) and os.path.exists(os.path.join(KROOT, path)):
         return os.path.join(KROOT, path)
     return full
@@ -139,6 +139,20 @@ def gcc_files():
         + full_tree("bin/cxx-stage/include/c++/v1", "usr/include/c++/v1")
 
 
+def llvm_version():
+    parts = [grab("llvm/cmake/Modules/LLVMVersion.cmake", r"set\(LLVM_VERSION_%s (\d+)\)" % k, "0") for k in ("MAJOR", "MINOR", "PATCH")]
+    return ".".join(parts)
+
+
+def llvm_files():
+    major = llvm_version().split(".")[0]
+    tools = ["clang", "ld.lld", "llvm-ar", "llvm-nm", "llvm-objdump", "llvm-ranlib"]
+    return [("usr/bin/" + t, "bin/programs/llvm/" + t) for t in tools] \
+        + [("etc/clang/x86_64-unknown-elf-clang.cfg", "mk/llvm/etc/clang/x86_64-unknown-elf-clang.cfg"),
+           ("etc/clang/x86_64-unknown-elf-clang++.cfg", "mk/llvm/etc/clang/x86_64-unknown-elf-clang++.cfg")] \
+        + full_tree("bin/llvm-build/lib/clang/%s/include" % major, "usr/lib/clang/%s/include" % major)
+
+
 def tcc_version():
     try:
         return read("tcc/VERSION").strip().replace("rc", "rc")
@@ -222,6 +236,10 @@ PORTS = [
     {"name": "gcc", "version": gcc_version, "rel": 3,
      "desc": "GNU C and C++ compiler (target x86_64-elf, C++ on libc++)", "depend": ["binutils", "libc-dev"],
      "files": gcc_files()},
+    {"name": "llvm", "version": llvm_version, "rel": 1,
+     "desc": "LLVM compiler infrastructure: clang C/C++ compiler and lld linker (targets X86, AArch64)",
+     "depend": ["gcc", "libc-dev"], "files": llvm_files(),
+     "links": [("usr/bin/clang++", "clang")]},
     {"name": "openssl", "version": openssl_version, "rel": 1,
      "desc": "OpenSSL TLS toolkit: openssl command, libssl and libcrypto (static)",
      "files": [("usr/bin/openssl", "bin/programs/openssl"), ("usr/lib/libssl.a", "bin/ns-stage/lib/libssl.a"),
