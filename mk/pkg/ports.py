@@ -148,8 +148,8 @@ def llvm_files():
     major = llvm_version().split(".")[0]
     tools = ["clang", "ld.lld", "llvm-ar", "llvm-nm", "llvm-objdump", "llvm-ranlib"]
     return [("usr/bin/" + t, "bin/programs/llvm/" + t) for t in tools] \
-        + [("etc/clang/x86_64-unknown-elf-clang.cfg", "mk/llvm/etc/clang/x86_64-unknown-elf-clang.cfg"),
-           ("etc/clang/x86_64-unknown-elf-clang++.cfg", "mk/llvm/etc/clang/x86_64-unknown-elf-clang++.cfg")] \
+        + [("etc/clang/x86_64-unknown-unknown-elf-clang.cfg", "mk/llvm/etc/clang/x86_64-unknown-unknown-elf-clang.cfg"),
+           ("etc/clang/x86_64-unknown-unknown-elf-clang++.cfg", "mk/llvm/etc/clang/x86_64-unknown-unknown-elf-clang++.cfg")] \
         + full_tree("bin/llvm-build/lib/clang/%s/include" % major, "usr/lib/clang/%s/include" % major)
 
 
@@ -236,7 +236,7 @@ PORTS = [
     {"name": "gcc", "version": gcc_version, "rel": 3,
      "desc": "GNU C and C++ compiler (target x86_64-elf, C++ on libc++)", "depend": ["binutils", "libc-dev"],
      "files": gcc_files()},
-    {"name": "llvm", "version": llvm_version, "rel": 1,
+    {"name": "llvm", "version": llvm_version, "rel": 2,
      "desc": "LLVM compiler infrastructure: clang C/C++ compiler and lld linker (targets X86, AArch64)",
      "depend": ["gcc", "libc-dev"], "files": llvm_files(),
      "links": [("usr/bin/clang++", "clang")]},
