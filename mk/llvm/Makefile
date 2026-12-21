@@ -51,6 +51,7 @@ all: $(BUILD)/.built
 	cp $(BUILD)/bin/llvm-nm $(PROGRAM_DIR)/llvm-nm
 	cp $(BUILD)/bin/llvm-objdump $(PROGRAM_DIR)/llvm-objdump
 	cp $(BUILD)/bin/llvm-ranlib $(PROGRAM_DIR)/llvm-ranlib
+	cd $(PROGRAM_DIR) && for f in clang ld.lld llvm-ar llvm-nm llvm-objdump llvm-ranlib; do $(CROSS)strip --strip-debug $$f; done
 	cp $(ROOT_DIR)/mk/llvm/etc/clang/*.cfg $(PROGRAM_DIR)/
 
 $(BUILD)/build.ninja: $(LIBS_STAMP)
