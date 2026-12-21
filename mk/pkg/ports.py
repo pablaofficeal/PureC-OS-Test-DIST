@@ -236,7 +236,7 @@ PORTS = [
     {"name": "gcc", "version": gcc_version, "rel": 3,
      "desc": "GNU C and C++ compiler (target x86_64-elf, C++ on libc++)", "depend": ["binutils", "libc-dev"],
      "files": gcc_files()},
-    {"name": "llvm", "version": llvm_version, "rel": 4,
+    {"name": "llvm", "version": llvm_version, "rel": 5,
      "desc": "LLVM compiler infrastructure: clang C/C++ compiler and lld linker (targets X86, AArch64)",
      "depend": ["gcc", "libc-dev"], "files": llvm_files(),
      "links": [("usr/bin/clang++", "clang")]},
