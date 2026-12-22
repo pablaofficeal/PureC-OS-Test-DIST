@@ -25,6 +25,8 @@ done and works in the VM; "Partial" lists what is still missing.
 | libc++, libc++abi, libunwind | 23.1.4 | Apache-2.0 WITH LLVM-exception | Ported |
 | CPython | 3.14.10 | PSF-2.0 | Ported (static, 83 built-in modules); no shared modules, no pip |
 | SQLite | 3.55.0 | Public domain | Ported |
+| libffi | 3.8.3 | MIT | Ported |
+| Wayland (libwayland) | 1.26.0 | MIT | Ported |
 | OpenSSL | 4.1.1 | Apache-2.0 | Ported; AVX code paths off |
 | wolfSSL | 5.9.4 | GPL-2.0 / GPL-3.0 or commercial | Ported (library) |
 | curl | 8.24.0-DEV | curl (MIT-style) | Partial: IPv4 only |
