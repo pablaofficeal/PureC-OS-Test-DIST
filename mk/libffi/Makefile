@@ -13,7 +13,7 @@ all: $(STAGE)/usr/lib/libffi.a
 
 $(BUILD)/Makefile: $(LIBFFI_SRC)/configure
 	@mkdir -p $(BUILD)
-	cd $(BUILD) && CC=$(PURE_CC) AR=$(AR) RANLIB=$(CROSS)ranlib CFLAGS="-O2" \
+	cd $(BUILD) && CC=$(PURE_CC) AR=$(AR) RANLIB=$(CROSS)ranlib CFLAGS="-O2 -fPIC" \
 		$(LIBFFI_SRC)/configure --build=x86_64-pc-linux-gnu --host=x86_64-pc-elf \
 		--prefix=/usr --disable-shared --enable-static --disable-docs \
 		--disable-exec-static-tramp --disable-multi-os-directory
