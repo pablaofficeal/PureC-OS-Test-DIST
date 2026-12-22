@@ -1,0 +1,17 @@
+[binaries]
+c = '@CC@'
+ar = '@CROSS@ar'
+strip = '@CROSS@strip'
+pkg-config = 'pkg-config'
+
+[properties]
+pkg_config_libdir = '@STAGE@/usr/lib/pkgconfig'
+sys_root = '@STAGE@'
+needs_exe_wrapper = true
+
+[host_machine]
+system = 'purec'
+kernel = 'none'
+cpu_family = 'x86_64'
+cpu = 'x86_64'
+endian = 'little'

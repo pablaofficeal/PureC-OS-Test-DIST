@@ -47,6 +47,7 @@ ports: libraries
 	$(MAKE) -C $(CORE)/micropython ROOT_DIR=$(DIST_DIR)
 	@if test -f git/Makefile; then $(MAKE) -C mk/git; else echo "git/ not found, run mk/git/fetch.sh"; fi
 	@if test -f openssl/Configure; then $(MAKE) -C mk/openssl; else echo "openssl/ not found, run mk/openssl/fetch.sh"; fi
+	@if test -f libffi/configure && test -f wayland/meson.build; then $(MAKE) -C mk/wayland; else echo "libffi/ or wayland/ not found, run mk/libffi/fetch.sh and mk/wayland/fetch.sh"; fi
 	@if test -f nasm/configure; then $(MAKE) -C mk/nasm; else echo "nasm/ not found, run mk/nasm/fetch.sh"; fi
 	@if test -f binutils/configure; then $(MAKE) -C mk/binutils; else echo "binutils/ not found, run mk/binutils/fetch.sh"; fi
 	@if test -f gcc/configure; then $(MAKE) -C mk/gcc; else echo "gcc/ not found, run mk/gcc/fetch.sh"; fi
@@ -82,7 +83,7 @@ help:
 	@echo "  make                 Live ISO (out/$(ISO_NAME).iso)"
 	@echo "  make kernel          kernel and modules from PARENT ($(PARENT)) into bin/"
 	@echo "  make programs        core programs, pkg, curl"
-	@echo "  make ports           lua, tcc, vim, curl, micropython, git, openssl, nasm, binutils, gcc, make"
+	@echo "  make ports           lua, tcc, vim, curl, micropython, git, openssl, wayland, nasm, binutils, gcc, make"
 	@echo "  make packages        core packages into bin/core-repo"
 	@echo "  make chocolate-doom  SDL2 + Chocolate Doom"
 	@echo "  make doomgeneric     doomgeneric"

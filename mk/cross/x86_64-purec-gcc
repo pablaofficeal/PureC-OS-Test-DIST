@@ -8,9 +8,12 @@ base="-ffreestanding -fno-stack-protector -fno-pic -m64 -mno-red-zone -mcmodel=s
 
 link=1
 for arg in "$@"; do
+	shift
 	case $arg in
+	-pthread) continue ;;
 	-c|-S|-E|-M|-MM) link=0 ;;
 	esac
+	set -- "$@" "$arg"
 done
 
 if [ $link = 0 ]; then

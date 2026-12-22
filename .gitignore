@@ -12,6 +12,8 @@ __pycache__/
 /qt-src/
 /ladybird-src/
 /sqlite/
+/libffi/
+/wayland/
 /git/
 /netsurf-libs/
 # Каталог сборки: результаты лежат в bin/ ядра ($PUREC_ROOT/bin, переменная BIN_DIR).

@@ -104,6 +104,14 @@ def sqlite_version():
     return grab("sqlite/sqlite3.h", r'#define SQLITE_VERSION\s+"([0-9.]+)"', "0")
 
 
+def libffi_version():
+    return grab("libffi/configure", r"^PACKAGE_VERSION='([0-9.]+)'", "0")
+
+
+def wayland_version():
+    return grab("wayland/meson.build", r"^\s*version: '([0-9.]+)'", "0")
+
+
 def openssl_version():
     v = dict(re.findall(r"^(MAJOR|MINOR|PATCH)=(\d+)", read("openssl/VERSION.dat"), re.M))
     return "%s.%s.%s" % (v.get("MAJOR", "0"), v.get("MINOR", "0"), v.get("PATCH", "0"))
@@ -254,6 +262,21 @@ PORTS = [
      "files": [("usr/bin/sqlite3", "bin/programs/sqlite3"), ("usr/lib/libsqlite3.a", "bin/sqlite-stage/lib/libsqlite3.a"),
                ("usr/include/sqlite3.h", "bin/sqlite-stage/include/sqlite3.h"),
                ("usr/include/sqlite3ext.h", "bin/sqlite-stage/include/sqlite3ext.h")]},
+    {"name": "libffi", "version": libffi_version, "rel": 1,
+     "desc": "Foreign function interface library (static library and headers)",
+     "files": [("usr/lib/libffi.a", "bin/wayland-stage/usr/lib/libffi.a"),
+               ("usr/lib/pkgconfig/libffi.pc", "bin/wayland-stage/usr/lib/pkgconfig/libffi.pc"),
+               ("usr/include/ffi.h", "bin/wayland-stage/usr/include/ffi.h"),
+               ("usr/include/ffitarget.h", "bin/wayland-stage/usr/include/ffitarget.h")]},
+    {"name": "wayland", "version": wayland_version, "rel": 1,
+     "desc": "Wayland protocol libraries: client, server, cursor, egl (static) and wayland-selftest",
+     "depend": ["libffi"],
+     "files": [("usr/bin/wayland-selftest", "bin/programs/wayland-selftest"),
+               ("usr/share/wayland/wayland.xml", "bin/wayland-stage/usr/share/wayland/wayland.xml")]
+     + [("usr/lib/lib%s.a" % n, "bin/wayland-stage/usr/lib/lib%s.a" % n)
+        for n in ("wayland-client", "wayland-server", "wayland-cursor", "wayland-egl")]
+     + header_files("bin/wayland-stage/usr/include", "usr/include", r"wayland-.*\.h$")
+     + header_files("bin/wayland-stage/usr/lib/pkgconfig", "usr/lib/pkgconfig", r"wayland-.*\.pc$")},
     {"name": "tcc", "version": tcc_version, "rel": 1, "desc": "Tiny C compiler",
      "files": [("usr/bin/tcc", "bin/programs/tcc"), ("lib/tcc/libtcc1.a", "bin/lib/tcc/libtcc1.a")]
      + header_files("tcc/include", "lib/tcc/include", r".*\.h$")},
