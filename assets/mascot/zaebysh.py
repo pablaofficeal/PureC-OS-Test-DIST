@@ -3,6 +3,7 @@
 
 zaebysh.py                    всё в папку рядом со скриптом
 zaebysh.py --header ФАЙЛ      спрайт паники для ядра (panic/drm/zaebysh.h)
+zaebysh.py --frames ФАЙЛ      походка и kill для videod (compositor/zaebysh_art.h)
 """
 import os
 import sys
@@ -122,6 +123,60 @@ def boot(n):
     q.p(K, (15, y + 12), (21, y + 12), (22, y + 11))
     if tw:
         q.p(Y, (28, y + 2), (29, y + 1), (30, y + 3))
+    steam(q, 33, y + 3, n)
+    return q.im
+
+
+def walk(n, side):
+    """Идёт с кофе. side: 1 вправо, -1 влево. Не зеркалим, а то задёргается не тот глаз."""
+    q = Pic()
+    y = 13 - n % 2
+    body(q, y)
+    feet(q, 31, 2 if n == 1 else 0, 2 if n == 3 else 0)
+    q.r(5, y + 9 + (n == 1) - (n == 3), 4, 3, F)
+    q.r(28, y + 10, 4, 3, F)
+    mug(q, 31, y + 5)
+    q.outline()
+    eye(q, 11, y + 4, 1, (side, 0))
+    eye(q, 21, y + 4, 2, (side, 0), True)
+    q.r(16, y + 13, 5, 1, K)
+    steam(q, 33 - side * (n % 2), y + 3, n)
+    return q.im
+
+
+def sip(n):
+    q = Pic()
+    y = 13
+    body(q, y)
+    feet(q, 31)
+    q.r(5, y + 9, 4, 3, F)
+    q.r(25, y + 13, 6, 3, F)
+    q.outline()
+    eye(q, 11, y + 4, 3)
+    eye(q, 21, y + 4, 4 if n else 3, twitch=True)
+    mug(q, 17, y + 10)
+    for k in range(7):
+        q.p(K, (16, y + 10 + k))
+    q.r(17, y + 17, 6, 1, K)
+    return q.im
+
+
+def order(n):
+    """Палец вверх, рот открыт: зачитывает приговор."""
+    q = Pic()
+    y = 13
+    body(q, y)
+    feet(q, 31)
+    q.r(4, y + 5, 4, 7, F)
+    q.r(3, y + 2, 4, 4, F)
+    q.r(4, y - 2, 2, 4, F)
+    q.r(28, y + 10, 4, 3, F)
+    mug(q, 31, y + 5)
+    q.outline()
+    eye(q, 11, y + 4, 2)
+    eye(q, 21, y + 4, 3, twitch=True)
+    q.r(16, y + 12, 5, 2 + n, K)
+    q.r(17, y + 12 + n, 3, 1, P)
     steam(q, 33, y + 3, n)
     return q.im
 
@@ -271,8 +326,35 @@ def header(path):
         fh.write("\n".join(out) + "\n")
 
 
+ALL = {K: "K", F: "F", D: "D", L: "L", W: "W", B: "B", P: "P", M: "M", MD: "m", C: "C", R: "R", G: "G", Y: "Y"}
+
+
+def frames(path):
+    poses = [("ZAEBYSH_RIGHT", [walk(n, 1) for n in range(4)]), ("ZAEBYSH_LEFT", [walk(n, -1) for n in range(4)]),
+             ("ZAEBYSH_SIP", [sip(n) for n in range(2)]), ("ZAEBYSH_ORDER", [order(n) for n in range(2)])]
+    out = ["#pragma once", "#include <stdint.h>", "",
+           "/* Кадры Заёбыша. Руками не править, рисует assets/mascot/zaebysh.py --frames */",
+           "#define ZAEBYSH_SIZE %d" % S, ""]
+    art, at = [], 0
+    for name, ims in poses:
+        out.append("#define %s %d" % (name, at))
+        for im in ims:
+            rows = ["".join(ALL[px] if px[3] else "." for px in (im.getpixel((x, y)) for x in range(S)))
+                    for y in range(S)]
+            art.append("    {\n" + "".join('        "%s",\n' % r for r in rows) + "    },")
+            at += 1
+    out += ["", "static inline uint32_t zaebysh_color(char c)", "{", "    switch (c) {"]
+    out += ["    case '%s': return 0x%02X%02X%02X;" % ((n,) + c[:3]) for c, n in ALL.items()]
+    out += ["    default: return 0;", "    }", "}", "",
+            "static const char *const zaebysh_art[%d][ZAEBYSH_SIZE] = {" % at] + art + ["};"]
+    with open(path, "w") as fh:
+        fh.write("\n".join(out) + "\n")
+
+
 if __name__ == "__main__":
-    if len(sys.argv) == 3 and sys.argv[1] == "--header":
+    if len(sys.argv) == 3 and sys.argv[1] == "--frames":
+        frames(sys.argv[2])
+    elif len(sys.argv) == 3 and sys.argv[1] == "--header":
         header(sys.argv[2])
     else:
         main()
