@@ -1,6 +1,11 @@
 #!/usr/bin/env python3
-"""Заёбыш, маскот ядра PureC OS. Рисует спрайты 40x40, лист, анимации и общую картинку."""
+"""Заёбыш, маскот ядра PureC OS. Рисует спрайты 40x40, лист, анимации и общую картинку.
+
+zaebysh.py                    всё в папку рядом со скриптом
+zaebysh.py --header ФАЙЛ      спрайт паники для ядра (panic/drm/zaebysh.h)
+"""
 import os
+import sys
 from PIL import Image, ImageDraw
 
 S = 40
@@ -14,6 +19,7 @@ P = (240, 140, 170, 255)    # нос, язык
 M = (240, 236, 224, 255)    # кружка
 MD = (200, 190, 172, 255)
 C = (110, 66, 38, 255)      # кофе
+J = (190, 132, 84, 255)     # лужа, светлее, чтоб было видно на любом фоне
 R = (232, 76, 76, 255)
 G = (150, 150, 165, 255)
 Y = (250, 208, 90, 255)
@@ -182,8 +188,8 @@ def panic(n):
     q = Pic()
     q.im.paste(fallen, (1, 37 - fallen.height), fallen)
     q.d = ImageDraw.Draw(q.im)
-    q.r(29, 37, 10, 1, C)
-    q.r(26, 38, 11, 1, C)
+    q.r(29, 37, 10, 1, J)
+    q.r(26, 38, 11, 1, J)
     for k, (x, t) in enumerate(((10, 7), (17, 4), (24, 7))):
         c = Y if (k + n) % 3 else W
         q.p(c, (x, t), (x - 1, t), (x + 1, t), (x, t - 1), (x, t + 1))
@@ -236,5 +242,37 @@ def main():
     group.save(os.path.join(here, "zaebysh-all.png"))
 
 
+def header(path):
+    names = {K: "K", F: "F", D: "D", L: "L", W: "W", B: "B", P: "P", C: "C", J: "J", Y: "Y"}
+    im = panic(0)
+    top, bottom = im.getbbox()[1], im.getbbox()[3]
+    rows = []
+    used = set()
+    for y in range(top, bottom):
+        row = ""
+        for x in range(S):
+            px = im.getpixel((x, y))
+            row += names[px] if px[3] else "."
+        used |= set(row)
+        rows.append(row)
+    out = ["#pragma once", "#include <stdint.h>", "",
+           "/* Дохлый Заёбыш для экрана паники. Руками не править, рисует",
+           " * assets/mascot/zaebysh.py --header из PureC-OS-Test-DIST",
+           " */",
+           "#define ZAEBYSH_W %d" % S, "#define ZAEBYSH_H %d" % len(rows), "",
+           "static inline uint32_t zaebysh_color(char c)", "{", "  switch (c)", "  {"]
+    for color, name in names.items():
+        if name in used:
+            out.append("  case '%s': return 0x%02X%02X%02X;" % ((name,) + color[:3]))
+    out += ["  default: return 0;", "  }", "}", "",
+            "static const char zaebysh_rows[ZAEBYSH_H][ZAEBYSH_W + 1] = {"]
+    out += ['    "%s",' % r for r in rows] + ["};"]
+    with open(path, "w") as fh:
+        fh.write("\n".join(out) + "\n")
+
+
 if __name__ == "__main__":
-    main()
+    if len(sys.argv) == 3 and sys.argv[1] == "--header":
+        header(sys.argv[2])
+    else:
+        main()
