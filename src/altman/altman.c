@@ -203,12 +203,12 @@ int main(int argc, char **argv)
         ;
     if (WIFSIGNALED(status) && WTERMSIG(status) == SIGKILL) {
         printf(RED BOLD "Killed" RESET " after %lu MiB.\n\n", eaten);
-        printf(BOLD "kernel" RESET ": my RAM. In my computer. Get out.\n");
+        printf(BOLD "заёбыш" RESET ": my RAM. In my computer. Get out.\n");
     } else if (WIFEXITED(status) && WEXITSTATUS(status) == 2) {
         printf(RED BOLD "Denied" RESET " after %lu MiB.\n\n", eaten);
-        printf(BOLD "kernel" RESET ": no more RAM for you.\n");
+        printf(BOLD "заёбыш" RESET ": no more RAM for you.\n");
     } else {
-        printf(BOLD "kernel" RESET ": thanks, I will take that back.\n");
+        printf(BOLD "заёбыш" RESET ": thanks, I will take that back.\n");
     }
     printf(GREEN "MemAvailable: %lu MiB. The RAM stays home." RESET "\n\n",
            meminfo_mb("MemAvailable"));
