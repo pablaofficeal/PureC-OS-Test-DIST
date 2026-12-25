@@ -533,7 +533,7 @@ index aa84f6b..f70f603 100644
          target_os = "vxworks",
          target_os = "nto",
 diff --git a/library/std/src/sys/fs/unix.rs b/library/std/src/sys/fs/unix.rs
-index 46d5d33..246e956 100644
+index 46d5d33..6310ef1 100644
 --- a/library/std/src/sys/fs/unix.rs
 +++ b/library/std/src/sys/fs/unix.rs
 @@ -1296,6 +1296,7 @@ impl File {
@@ -552,7 +552,47 @@ index 46d5d33..246e956 100644
              target_os = "l4re",
              target_vendor = "apple",
          )))]
-@@ -2384,7 +2386,7 @@ pub fn fchown(fd: c_int, uid: u32, gid: u32) -> io::Result<()> {
+@@ -1326,6 +1328,7 @@ impl File {
+                 target_os = "freebsd",
+                 target_os = "fuchsia",
+                 target_os = "hurd",
++                target_os = "purec",
+                 target_os = "linux",
+                 target_os = "netbsd",
+                 target_os = "openbsd",
+@@ -1349,6 +1352,7 @@ impl File {
+                 target_os = "freebsd",
+                 target_os = "fuchsia",
+                 target_os = "hurd",
++                target_os = "purec",
+                 target_os = "linux",
+                 target_os = "netbsd",
+                 target_os = "openbsd",
+@@ -1372,6 +1376,7 @@ impl File {
+                 target_os = "freebsd",
+                 target_os = "fuchsia",
+                 target_os = "hurd",
++                target_os = "purec",
+                 target_os = "linux",
+                 target_os = "netbsd",
+                 target_os = "openbsd",
+@@ -1407,6 +1412,7 @@ impl File {
+                 target_os = "freebsd",
+                 target_os = "fuchsia",
+                 target_os = "hurd",
++                target_os = "purec",
+                 target_os = "linux",
+                 target_os = "netbsd",
+                 target_os = "openbsd",
+@@ -1442,6 +1448,7 @@ impl File {
+                 target_os = "freebsd",
+                 target_os = "fuchsia",
+                 target_os = "hurd",
++                target_os = "purec",
+                 target_os = "linux",
+                 target_os = "netbsd",
+                 target_os = "openbsd",
+@@ -2384,7 +2391,7 @@ pub fn fchown(fd: c_int, uid: u32, gid: u32) -> io::Result<()> {
      Ok(())
  }
  
@@ -561,7 +601,7 @@ index 46d5d33..246e956 100644
  pub fn lchown(path: &Path, uid: u32, gid: u32) -> io::Result<()> {
      run_path_with_cstr(path, &|path| {
          cvt(unsafe { libc::lchown(path.as_ptr(), uid as libc::uid_t, gid as libc::gid_t) })
-@@ -2392,24 +2394,34 @@ pub fn lchown(path: &Path, uid: u32, gid: u32) -> io::Result<()> {
+@@ -2392,24 +2399,34 @@ pub fn lchown(path: &Path, uid: u32, gid: u32) -> io::Result<()> {
      })
  }
  
