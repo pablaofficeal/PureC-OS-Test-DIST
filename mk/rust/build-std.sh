@@ -39,7 +39,7 @@ __CARGO_DEFAULT_LIB_METADATA=purec-std \
     --message-format=json-render-diagnostics > "${BUILD}/artifacts.json"
 
 rm -rf "${LIBDIR}"
-mkdir -p "${LIBDIR}"
+mkdir -p "${LIBDIR}/self-contained"
 # Список rlib берём у самого cargo: в каталоге сборки могут валяться старые с другим хешем.
 python3 - "${BUILD}/artifacts.json" "${LIBDIR}" "${TARGET}" <<'PY'
 import json, shutil, sys
@@ -50,6 +50,6 @@ for line in open(sys.argv[1]):
             shutil.copy(name, sys.argv[2])
 PY
 cp "${BIN}/lib/crt0.o" "${BIN}/lib/libpurec.a" "${BIN}/lib/libpurefs.a" "${BIN}/lib/libm.a" \
-   "${BIN}/cxx-stage/lib/libunwind.a" "${LIBDIR}/"
+   "${BIN}/cxx-stage/lib/libunwind.a" "${LIBDIR}/self-contained/"
 cp "${SPEC}" "${SYSROOT}/lib/rustlib/${TARGET}.json"
 echo "sysroot: ${SYSROOT}"

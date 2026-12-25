@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """x86_64-unknown-purec.json для хостового rustc. gen_target.py <linker-script> <куда>
 
-Скрипт линкера зашивается прямо в спеку, crt0.o и библиотеки лежат рядом с rlib-ами таргета,
+Скрипт линкера зашивается прямо в спеку, crt0.o и библиотеки лежат в self-contained,
 поэтому sysroot самодостаточный и его можно таскать куда угодно.
 """
 import json
@@ -25,7 +25,9 @@ spec = {
     "linker-flavor": "gnu-lld",
     "linker": "ld.lld",
     "link-script": pathlib.Path(sys.argv[1]).read_text(),
-    "pre-link-objects": {kind: ["crt0.o"] for kind in ("static-nopic-exe", "dynamic-nopic-exe")},
+    # Как у musl: crt0 и .a наши, лежат в <sysroot>/lib/rustlib/<таргет>/lib/self-contained.
+    "link-self-contained": {"components": ["crto", "libc", "unwind"]},
+    "pre-link-objects-fallback": {kind: ["crt0.o"] for kind in ("static-nopic-exe", "dynamic-nopic-exe")},
     "pre-link-args": {f: ["-z", "norelro", "--no-dependent-libraries"] for f in FLAVORS},
     "late-link-args": {f: LIBS for f in FLAVORS},
     "relocation-model": "static",
