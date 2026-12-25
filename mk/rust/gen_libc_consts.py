@@ -47,7 +47,7 @@ TYPES = [
     (r"EPOLL\w+|SOMAXCONN|WNOHANG|SIG[A-Z0-9]+|E[A-Z0-9]+|NSIG", "c_int"),
     (r"(PATH|NAME|IOV|ARG|NGROUPS|HOST_NAME)_MAX|PIPE_BUF|EXIT_\w+|EOF|[RWXF]_OK|FILENAME_MAX|RAND_MAX", "c_int"),
     (r"BUFSIZ", "c_uint"),
-    (r"STD(IN|OUT|ERR)_FILENO|CPU_SETSIZE|UIO_MAXIOV", "c_int"),
+    (r"CPU_SETSIZE|UIO_MAXIOV", "c_int"),
 ]
 
 # Уже есть в общем unix/mod.rs, второй раз объявлять нельзя.
