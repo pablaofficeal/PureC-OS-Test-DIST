@@ -7,7 +7,7 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 KERNEL="${PUREC_ROOT:-$(cd "${ROOT}/.." && pwd)}"
 BIN="${BIN_DIR:-${ROOT}/bin}"
 SRC="${RUST_SRC_DIR:-${ROOT}/rust}"
-JOBS="${JOBS:-6}"
+JOBS="${JOBS:-$(nproc)}"
 readonly TARGET=x86_64-unknown-purec
 BUILD="${BIN}/rust-build"
 SYSROOT="${BIN}/rust-sysroot"
@@ -33,7 +33,7 @@ CARGO_PROFILE_RELEASE_PANIC=unwind \
 CARGO_PROFILE_RELEASE_DEBUG=0 \
 RUSTFLAGS="-Zunstable-options -Zforce-unstable-if-unmarked -Cembed-bitcode=yes" \
 __CARGO_DEFAULT_LIB_METADATA=purec-std \
-    nice -n 19 cargo build --release --offline --locked -j "${JOBS}" -Zjson-target-spec \
+    cargo build --release --offline --locked -j "${JOBS}" -Zjson-target-spec \
     --manifest-path sysroot/Cargo.toml --target "${SPEC}" --target-dir "${BUILD}/target" \
     --features "panic-unwind backtrace" \
     --message-format=json-render-diagnostics > "${BUILD}/artifacts.json"
