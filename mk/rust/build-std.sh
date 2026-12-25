@@ -19,6 +19,13 @@ python3 "${ROOT}/mk/rust/gen_target.py" "${KERNEL}/linker-userspace-cxx.ld" "${S
 # Не трогаем mtime зря, иначе cargo пересоберёт всё нахуй.
 cmp -s "${SPEC}.new" "${SPEC}" 2>/dev/null && rm "${SPEC}.new" || mv "${SPEC}.new" "${SPEC}"
 
+# Vendored-крейты cargo считает высеченными в камне и правки в libc не видит. Помогаем пинком.
+STAMP="${BUILD}/libc.stamp"
+if [[ ! -e "${STAMP}" || -n "$(find "${SRC}"/library/vendor/libc-*/{build.rs,src} -newer "${STAMP}" -print -quit)" ]]; then
+    rm -rf "${BUILD}"/target/{,"${TARGET}/"}release/build/libc
+    touch "${STAMP}"
+fi
+
 # cwd важен: в library/.cargo/config.toml прописан vendor.
 cd "${SRC}/library"
 RUSTC_BOOTSTRAP=1 \
@@ -28,12 +35,21 @@ RUSTFLAGS="-Zunstable-options -Zforce-unstable-if-unmarked -Cembed-bitcode=yes" 
 __CARGO_DEFAULT_LIB_METADATA=purec-std \
     nice -n 19 cargo build --release --offline --locked -j "${JOBS}" -Zjson-target-spec \
     --manifest-path sysroot/Cargo.toml --target "${SPEC}" --target-dir "${BUILD}/target" \
-    --features "panic-unwind backtrace"
+    --features "panic-unwind backtrace" \
+    --message-format=json-render-diagnostics > "${BUILD}/artifacts.json"
 
 rm -rf "${LIBDIR}"
 mkdir -p "${LIBDIR}"
-cp "${BUILD}/target/${TARGET}/release/deps/"*.rlib "${LIBDIR}/"
+# Список rlib берём у самого cargo: в каталоге сборки могут валяться старые с другим хешем.
+python3 - "${BUILD}/artifacts.json" "${LIBDIR}" "${TARGET}" <<'PY'
+import json, shutil, sys
+for line in open(sys.argv[1]):
+    message = json.loads(line)
+    for name in message.get("filenames") or []:
+        if name.endswith(".rlib") and f"/{sys.argv[3]}/" in name:
+            shutil.copy(name, sys.argv[2])
+PY
 cp "${BIN}/lib/crt0.o" "${BIN}/lib/libpurec.a" "${BIN}/lib/libpurefs.a" "${BIN}/lib/libm.a" \
    "${BIN}/cxx-stage/lib/libunwind.a" "${LIBDIR}/"
-cp "${SPEC}" "${SYSROOT}/lib/rustlib/${TARGET}/target.json"
+cp "${SPEC}" "${SYSROOT}/lib/rustlib/${TARGET}.json"
 echo "sysroot: ${SYSROOT}"
