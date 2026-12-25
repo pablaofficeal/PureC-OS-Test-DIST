@@ -1,0 +1,1730 @@
+diff --git a/library/backtrace/src/symbolize/gimli.rs b/library/backtrace/src/symbolize/gimli.rs
+index cbc0b76..6146773 100644
+--- a/library/backtrace/src/symbolize/gimli.rs
++++ b/library/backtrace/src/symbolize/gimli.rs
+@@ -38,6 +38,7 @@ cfg_if::cfg_if! {
+         target_os = "fuchsia",
+         target_os = "haiku",
+         target_os = "hurd",
++        target_os = "purec",
+         target_os = "linux",
+         target_os = "openbsd",
+         target_os = "solaris",
+@@ -227,6 +228,7 @@ cfg_if::cfg_if! {
+             target_os = "fuchsia",
+             target_os = "freebsd",
+             target_os = "hurd",
++            target_os = "purec",
+             target_os = "openbsd",
+             target_os = "netbsd",
+             target_os = "nto",
+diff --git a/library/std/build.rs b/library/std/build.rs
+index 98856b5..97d6ed2 100644
+--- a/library/std/build.rs
++++ b/library/std/build.rs
+@@ -51,6 +51,7 @@ fn main() {
+         || target_os == "qnx"
+         || target_os == "xous"
+         || target_os == "hurd"
++        || target_os == "purec"
+         || target_os == "uefi"
+         || target_os == "teeos"
+         || target_os == "zkvm"
+diff --git a/library/std/src/os/mod.rs b/library/std/src/os/mod.rs
+index 8068f92..3531cb3 100644
+--- a/library/std/src/os/mod.rs
++++ b/library/std/src/os/mod.rs
+@@ -127,6 +127,8 @@ pub mod nto;
+ pub mod nuttx;
+ #[cfg(target_os = "openbsd")]
+ pub mod openbsd;
++#[cfg(target_os = "purec")]
++pub mod purec;
+ #[cfg(target_os = "redox")]
+ pub mod redox;
+ #[cfg(target_os = "rtems")]
+diff --git a/library/std/src/os/purec/fs.rs b/library/std/src/os/purec/fs.rs
+new file mode 100644
+index 0000000..c57034f
+--- /dev/null
++++ b/library/std/src/os/purec/fs.rs
+@@ -0,0 +1,364 @@
++//! PureC OS-specific extensions to primitives in the [`std::fs`] module.
++//!
++//! [`std::fs`]: crate::fs
++
++#![stable(feature = "metadata_ext", since = "1.1.0")]
++
++use crate::fs::Metadata;
++use crate::sys::AsInner;
++
++/// OS-specific extensions to [`fs::Metadata`].
++///
++/// [`fs::Metadata`]: crate::fs::Metadata
++#[stable(feature = "metadata_ext", since = "1.1.0")]
++pub trait MetadataExt {
++    /// Returns the device ID on which this file resides.
++    ///
++    /// # Examples
++    ///
++    #[cfg_attr(target_os = "purec", doc = "```no_run")]
++    #[cfg_attr(not(target_os = "purec"), doc = "```ignore (needs purec)")]
++    /// use std::fs;
++    /// use std::io;
++    /// use std::os::purec::fs::MetadataExt;
++    ///
++    /// fn main() -> io::Result<()> {
++    ///     let meta = fs::metadata("some_file")?;
++    ///     println!("{}", meta.st_dev());
++    ///     Ok(())
++    /// }
++    /// ```
++    #[stable(feature = "metadata_ext2", since = "1.8.0")]
++    fn st_dev(&self) -> u64;
++    /// Returns the inode number.
++    ///
++    /// # Examples
++    ///
++    #[cfg_attr(target_os = "purec", doc = "```no_run")]
++    #[cfg_attr(not(target_os = "purec"), doc = "```ignore (needs purec)")]
++    /// use std::fs;
++    /// use std::io;
++    /// use std::os::purec::fs::MetadataExt;
++    ///
++    /// fn main() -> io::Result<()> {
++    ///     let meta = fs::metadata("some_file")?;
++    ///     println!("{}", meta.st_ino());
++    ///     Ok(())
++    /// }
++    /// ```
++    #[stable(feature = "metadata_ext2", since = "1.8.0")]
++    fn st_ino(&self) -> u64;
++    /// Returns the file type and mode.
++    ///
++    /// # Examples
++    ///
++    #[cfg_attr(target_os = "purec", doc = "```no_run")]
++    #[cfg_attr(not(target_os = "purec"), doc = "```ignore (needs purec)")]
++    /// use std::fs;
++    /// use std::io;
++    /// use std::os::purec::fs::MetadataExt;
++    ///
++    /// fn main() -> io::Result<()> {
++    ///     let meta = fs::metadata("some_file")?;
++    ///     println!("{}", meta.st_mode());
++    ///     Ok(())
++    /// }
++    /// ```
++    #[stable(feature = "metadata_ext2", since = "1.8.0")]
++    fn st_mode(&self) -> u32;
++    /// Returns the number of hard links to file.
++    ///
++    /// # Examples
++    ///
++    #[cfg_attr(target_os = "purec", doc = "```no_run")]
++    #[cfg_attr(not(target_os = "purec"), doc = "```ignore (needs purec)")]
++    /// use std::fs;
++    /// use std::io;
++    /// use std::os::purec::fs::MetadataExt;
++    ///
++    /// fn main() -> io::Result<()> {
++    ///     let meta = fs::metadata("some_file")?;
++    ///     println!("{}", meta.st_nlink());
++    ///     Ok(())
++    /// }
++    /// ```
++    #[stable(feature = "metadata_ext2", since = "1.8.0")]
++    fn st_nlink(&self) -> u64;
++    /// Returns the user ID of the file owner.
++    ///
++    /// # Examples
++    ///
++    #[cfg_attr(target_os = "purec", doc = "```no_run")]
++    #[cfg_attr(not(target_os = "purec"), doc = "```ignore (needs purec)")]
++    /// use std::fs;
++    /// use std::io;
++    /// use std::os::purec::fs::MetadataExt;
++    ///
++    /// fn main() -> io::Result<()> {
++    ///     let meta = fs::metadata("some_file")?;
++    ///     println!("{}", meta.st_uid());
++    ///     Ok(())
++    /// }
++    /// ```
++    #[stable(feature = "metadata_ext2", since = "1.8.0")]
++    fn st_uid(&self) -> u32;
++    /// Returns the group ID of the file owner.
++    ///
++    /// # Examples
++    ///
++    #[cfg_attr(target_os = "purec", doc = "```no_run")]
++    #[cfg_attr(not(target_os = "purec"), doc = "```ignore (needs purec)")]
++    /// use std::fs;
++    /// use std::io;
++    /// use std::os::purec::fs::MetadataExt;
++    ///
++    /// fn main() -> io::Result<()> {
++    ///     let meta = fs::metadata("some_file")?;
++    ///     println!("{}", meta.st_gid());
++    ///     Ok(())
++    /// }
++    /// ```
++    #[stable(feature = "metadata_ext2", since = "1.8.0")]
++    fn st_gid(&self) -> u32;
++    /// Returns the device ID that this file represents. Only relevant for special file.
++    ///
++    /// # Examples
++    ///
++    #[cfg_attr(target_os = "purec", doc = "```no_run")]
++    #[cfg_attr(not(target_os = "purec"), doc = "```ignore (needs purec)")]
++    /// use std::fs;
++    /// use std::io;
++    /// use std::os::purec::fs::MetadataExt;
++    ///
++    /// fn main() -> io::Result<()> {
++    ///     let meta = fs::metadata("some_file")?;
++    ///     println!("{}", meta.st_rdev());
++    ///     Ok(())
++    /// }
++    /// ```
++    #[stable(feature = "metadata_ext2", since = "1.8.0")]
++    fn st_rdev(&self) -> u64;
++    /// Returns the size of the file (if it is a regular file or a symbolic link) in bytes.
++    ///
++    /// The size of a symbolic link is the length of the pathname it contains,
++    /// without a terminating null byte.
++    ///
++    /// # Examples
++    ///
++    #[cfg_attr(target_os = "purec", doc = "```no_run")]
++    #[cfg_attr(not(target_os = "purec"), doc = "```ignore (needs purec)")]
++    /// use std::fs;
++    /// use std::io;
++    /// use std::os::purec::fs::MetadataExt;
++    ///
++    /// fn main() -> io::Result<()> {
++    ///     let meta = fs::metadata("some_file")?;
++    ///     println!("{}", meta.st_size());
++    ///     Ok(())
++    /// }
++    /// ```
++    #[stable(feature = "metadata_ext2", since = "1.8.0")]
++    fn st_size(&self) -> u64;
++    /// Returns the last access time of the file, in seconds since Unix Epoch.
++    ///
++    /// # Examples
++    ///
++    #[cfg_attr(target_os = "purec", doc = "```no_run")]
++    #[cfg_attr(not(target_os = "purec"), doc = "```ignore (needs purec)")]
++    /// use std::fs;
++    /// use std::io;
++    /// use std::os::purec::fs::MetadataExt;
++    ///
++    /// fn main() -> io::Result<()> {
++    ///     let meta = fs::metadata("some_file")?;
++    ///     println!("{}", meta.st_atime());
++    ///     Ok(())
++    /// }
++    /// ```
++    #[stable(feature = "metadata_ext2", since = "1.8.0")]
++    fn st_atime(&self) -> i64;
++    /// Returns the last access time of the file, in nanoseconds since [`st_atime`].
++    ///
++    /// [`st_atime`]: Self::st_atime
++    ///
++    /// # Examples
++    ///
++    #[cfg_attr(target_os = "purec", doc = "```no_run")]
++    #[cfg_attr(not(target_os = "purec"), doc = "```ignore (needs purec)")]
++    /// use std::fs;
++    /// use std::io;
++    /// use std::os::purec::fs::MetadataExt;
++    ///
++    /// fn main() -> io::Result<()> {
++    ///     let meta = fs::metadata("some_file")?;
++    ///     println!("{}", meta.st_atime_nsec());
++    ///     Ok(())
++    /// }
++    /// ```
++    #[stable(feature = "metadata_ext2", since = "1.8.0")]
++    fn st_atime_nsec(&self) -> i64;
++    /// Returns the last modification time of the file, in seconds since Unix Epoch.
++    ///
++    /// # Examples
++    ///
++    #[cfg_attr(target_os = "purec", doc = "```no_run")]
++    #[cfg_attr(not(target_os = "purec"), doc = "```ignore (needs purec)")]
++    /// use std::fs;
++    /// use std::io;
++    /// use std::os::purec::fs::MetadataExt;
++    ///
++    /// fn main() -> io::Result<()> {
++    ///     let meta = fs::metadata("some_file")?;
++    ///     println!("{}", meta.st_mtime());
++    ///     Ok(())
++    /// }
++    /// ```
++    #[stable(feature = "metadata_ext2", since = "1.8.0")]
++    fn st_mtime(&self) -> i64;
++    /// Returns the last modification time of the file, in nanoseconds since [`st_mtime`].
++    ///
++    /// [`st_mtime`]: Self::st_mtime
++    ///
++    /// # Examples
++    ///
++    #[cfg_attr(target_os = "purec", doc = "```no_run")]
++    #[cfg_attr(not(target_os = "purec"), doc = "```ignore (needs purec)")]
++    /// use std::fs;
++    /// use std::io;
++    /// use std::os::purec::fs::MetadataExt;
++    ///
++    /// fn main() -> io::Result<()> {
++    ///     let meta = fs::metadata("some_file")?;
++    ///     println!("{}", meta.st_mtime_nsec());
++    ///     Ok(())
++    /// }
++    /// ```
++    #[stable(feature = "metadata_ext2", since = "1.8.0")]
++    fn st_mtime_nsec(&self) -> i64;
++    /// Returns the last status change time of the file, in seconds since Unix Epoch.
++    ///
++    /// # Examples
++    ///
++    #[cfg_attr(target_os = "purec", doc = "```no_run")]
++    #[cfg_attr(not(target_os = "purec"), doc = "```ignore (needs purec)")]
++    /// use std::fs;
++    /// use std::io;
++    /// use std::os::purec::fs::MetadataExt;
++    ///
++    /// fn main() -> io::Result<()> {
++    ///     let meta = fs::metadata("some_file")?;
++    ///     println!("{}", meta.st_ctime());
++    ///     Ok(())
++    /// }
++    /// ```
++    #[stable(feature = "metadata_ext2", since = "1.8.0")]
++    fn st_ctime(&self) -> i64;
++    /// Returns the last status change time of the file, in nanoseconds since [`st_ctime`].
++    ///
++    /// [`st_ctime`]: Self::st_ctime
++    ///
++    /// # Examples
++    ///
++    #[cfg_attr(target_os = "purec", doc = "```no_run")]
++    #[cfg_attr(not(target_os = "purec"), doc = "```ignore (needs purec)")]
++    /// use std::fs;
++    /// use std::io;
++    /// use std::os::purec::fs::MetadataExt;
++    ///
++    /// fn main() -> io::Result<()> {
++    ///     let meta = fs::metadata("some_file")?;
++    ///     println!("{}", meta.st_ctime_nsec());
++    ///     Ok(())
++    /// }
++    /// ```
++    #[stable(feature = "metadata_ext2", since = "1.8.0")]
++    fn st_ctime_nsec(&self) -> i64;
++    /// Returns the "preferred" block size for efficient filesystem I/O.
++    ///
++    /// # Examples
++    ///
++    #[cfg_attr(target_os = "purec", doc = "```no_run")]
++    #[cfg_attr(not(target_os = "purec"), doc = "```ignore (needs purec)")]
++    /// use std::fs;
++    /// use std::io;
++    /// use std::os::purec::fs::MetadataExt;
++    ///
++    /// fn main() -> io::Result<()> {
++    ///     let meta = fs::metadata("some_file")?;
++    ///     println!("{}", meta.st_blksize());
++    ///     Ok(())
++    /// }
++    /// ```
++    #[stable(feature = "metadata_ext2", since = "1.8.0")]
++    fn st_blksize(&self) -> u64;
++    /// Returns the number of blocks allocated to the file, 512-byte units.
++    ///
++    /// # Examples
++    ///
++    #[cfg_attr(target_os = "purec", doc = "```no_run")]
++    #[cfg_attr(not(target_os = "purec"), doc = "```ignore (needs purec)")]
++    /// use std::fs;
++    /// use std::io;
++    /// use std::os::purec::fs::MetadataExt;
++    ///
++    /// fn main() -> io::Result<()> {
++    ///     let meta = fs::metadata("some_file")?;
++    ///     println!("{}", meta.st_blocks());
++    ///     Ok(())
++    /// }
++    /// ```
++    #[stable(feature = "metadata_ext2", since = "1.8.0")]
++    fn st_blocks(&self) -> u64;
++}
++
++#[stable(feature = "metadata_ext", since = "1.1.0")]
++impl MetadataExt for Metadata {
++    fn st_dev(&self) -> u64 {
++        self.as_inner().as_inner().st_dev as u64
++    }
++    fn st_ino(&self) -> u64 {
++        self.as_inner().as_inner().st_ino as u64
++    }
++    fn st_mode(&self) -> u32 {
++        self.as_inner().as_inner().st_mode as u32
++    }
++    fn st_nlink(&self) -> u64 {
++        self.as_inner().as_inner().st_nlink as u64
++    }
++    fn st_uid(&self) -> u32 {
++        self.as_inner().as_inner().st_uid as u32
++    }
++    fn st_gid(&self) -> u32 {
++        self.as_inner().as_inner().st_gid as u32
++    }
++    fn st_rdev(&self) -> u64 {
++        self.as_inner().as_inner().st_rdev as u64
++    }
++    fn st_size(&self) -> u64 {
++        self.as_inner().as_inner().st_size as u64
++    }
++    fn st_atime(&self) -> i64 {
++        self.as_inner().as_inner().st_atime as i64
++    }
++    fn st_atime_nsec(&self) -> i64 {
++        self.as_inner().as_inner().st_atime_nsec as i64
++    }
++    fn st_mtime(&self) -> i64 {
++        self.as_inner().as_inner().st_mtime as i64
++    }
++    fn st_mtime_nsec(&self) -> i64 {
++        self.as_inner().as_inner().st_mtime_nsec as i64
++    }
++    fn st_ctime(&self) -> i64 {
++        self.as_inner().as_inner().st_ctime as i64
++    }
++    fn st_ctime_nsec(&self) -> i64 {
++        self.as_inner().as_inner().st_ctime_nsec as i64
++    }
++    fn st_blksize(&self) -> u64 {
++        self.as_inner().as_inner().st_blksize as u64
++    }
++    fn st_blocks(&self) -> u64 {
++        self.as_inner().as_inner().st_blocks as u64
++    }
++}
+diff --git a/library/std/src/os/purec/mod.rs b/library/std/src/os/purec/mod.rs
+new file mode 100644
+index 0000000..0fc3691
+--- /dev/null
++++ b/library/std/src/os/purec/mod.rs
+@@ -0,0 +1,7 @@
++//! PureC OS-specific definitions
++
++#![stable(feature = "raw_ext", since = "1.1.0")]
++#![forbid(unsafe_op_in_unsafe_fn)]
++
++pub mod fs;
++pub mod raw;
+diff --git a/library/std/src/os/purec/raw.rs b/library/std/src/os/purec/raw.rs
+new file mode 100644
+index 0000000..29462bc
+--- /dev/null
++++ b/library/std/src/os/purec/raw.rs
+@@ -0,0 +1,33 @@
++//! PureC OS-specific raw type definitions
++
++#![stable(feature = "raw_ext", since = "1.1.0")]
++#![deprecated(
++    since = "1.8.0",
++    note = "these type aliases are no longer supported by \
++              the standard library, the `libc` crate on \
++              crates.io should be used instead for the correct \
++              definitions"
++)]
++#![allow(deprecated)]
++
++use crate::os::raw::{c_long, c_uint, c_ulong};
++
++#[stable(feature = "raw_ext", since = "1.1.0")]
++pub type blkcnt_t = u64;
++#[stable(feature = "raw_ext", since = "1.1.0")]
++pub type blksize_t = c_long;
++#[stable(feature = "raw_ext", since = "1.1.0")]
++pub type dev_t = c_ulong;
++#[stable(feature = "raw_ext", since = "1.1.0")]
++pub type ino_t = u64;
++#[stable(feature = "raw_ext", since = "1.1.0")]
++pub type mode_t = c_uint;
++#[stable(feature = "raw_ext", since = "1.1.0")]
++pub type nlink_t = c_uint;
++#[stable(feature = "raw_ext", since = "1.1.0")]
++pub type off_t = u64;
++#[stable(feature = "raw_ext", since = "1.1.0")]
++pub type time_t = c_long;
++
++#[stable(feature = "pthread_t", since = "1.8.0")]
++pub type pthread_t = c_ulong;
+diff --git a/library/std/src/os/unix/mod.rs b/library/std/src/os/unix/mod.rs
+index 436062c..af82a14 100644
+--- a/library/std/src/os/unix/mod.rs
++++ b/library/std/src/os/unix/mod.rs
+@@ -76,6 +76,8 @@ mod platform {
+     pub use crate::os::nuttx::*;
+     #[cfg(target_os = "openbsd")]
+     pub use crate::os::openbsd::*;
++    #[cfg(target_os = "purec")]
++    pub use crate::os::purec::*;
+     #[cfg(target_os = "redox")]
+     pub use crate::os::redox::*;
+     #[cfg(target_os = "rtems")]
+diff --git a/library/std/src/sys/args/unix.rs b/library/std/src/sys/args/unix.rs
+index 197931d..e8f4d93 100644
+--- a/library/std/src/sys/args/unix.rs
++++ b/library/std/src/sys/args/unix.rs
+@@ -83,6 +83,7 @@ pub fn args() -> Args {
+     target_os = "nto",
+     target_os = "qnx",
+     target_os = "hurd",
++    target_os = "purec",
+     target_os = "rtems",
+     target_os = "nuttx",
+ ))]
+diff --git a/library/std/src/sys/env_consts.rs b/library/std/src/sys/env_consts.rs
+index b14160c..d494eb4 100644
+--- a/library/std/src/sys/env_consts.rs
++++ b/library/std/src/sys/env_consts.rs
+@@ -147,6 +147,17 @@ pub mod os {
+     pub const EXE_EXTENSION: &str = "";
+ }
+ 
++#[cfg(target_os = "purec")]
++pub mod os {
++    pub const FAMILY: &str = "unix";
++    pub const OS: &str = "purec";
++    pub const DLL_PREFIX: &str = "lib";
++    pub const DLL_SUFFIX: &str = ".so";
++    pub const DLL_EXTENSION: &str = "so";
++    pub const EXE_SUFFIX: &str = "";
++    pub const EXE_EXTENSION: &str = "";
++}
++
+ #[cfg(target_os = "illumos")]
+ pub mod os {
+     pub const FAMILY: &str = "unix";
+diff --git a/library/std/src/sys/fd/unix.rs b/library/std/src/sys/fd/unix.rs
+index aa84f6b..f70f603 100644
+--- a/library/std/src/sys/fd/unix.rs
++++ b/library/std/src/sys/fd/unix.rs
+@@ -572,6 +572,7 @@ impl FileDesc {
+         target_os = "linux",
+         target_os = "cygwin",
+         target_os = "haiku",
++        target_os = "purec",
+         target_os = "redox",
+         target_os = "vxworks",
+         target_os = "nto",
+@@ -597,6 +598,7 @@ impl FileDesc {
+         target_os = "linux",
+         target_os = "cygwin",
+         target_os = "haiku",
++        target_os = "purec",
+         target_os = "redox",
+         target_os = "vxworks",
+         target_os = "nto",
+diff --git a/library/std/src/sys/fs/unix.rs b/library/std/src/sys/fs/unix.rs
+index 46d5d33..246e956 100644
+--- a/library/std/src/sys/fs/unix.rs
++++ b/library/std/src/sys/fs/unix.rs
+@@ -1296,6 +1296,7 @@ impl File {
+             target_os = "nto",
+             target_os = "qnx",
+             target_os = "hurd",
++            target_os = "purec",
+             target_os = "l4re",
+         ))]
+         unsafe fn os_datasync(fd: c_int) -> c_int {
+@@ -1312,6 +1313,7 @@ impl File {
+             target_os = "nto",
+             target_os = "qnx",
+             target_os = "hurd",
++            target_os = "purec",
+             target_os = "l4re",
+             target_vendor = "apple",
+         )))]
+@@ -2384,7 +2386,7 @@ pub fn fchown(fd: c_int, uid: u32, gid: u32) -> io::Result<()> {
+     Ok(())
+ }
+ 
+-#[cfg(not(any(target_os = "vxworks", target_os = "wasi")))]
++#[cfg(not(any(target_os = "vxworks", target_os = "wasi", target_os = "purec")))]
+ pub fn lchown(path: &Path, uid: u32, gid: u32) -> io::Result<()> {
+     run_path_with_cstr(path, &|path| {
+         cvt(unsafe { libc::lchown(path.as_ptr(), uid as libc::uid_t, gid as libc::gid_t) })
+@@ -2392,24 +2394,34 @@ pub fn lchown(path: &Path, uid: u32, gid: u32) -> io::Result<()> {
+     })
+ }
+ 
+-#[cfg(target_os = "vxworks")]
++#[cfg(any(target_os = "vxworks", target_os = "purec"))]
+ pub fn lchown(path: &Path, uid: u32, gid: u32) -> io::Result<()> {
+     let (_, _, _) = (path, uid, gid);
+-    Err(io::const_error!(io::ErrorKind::Unsupported, "lchown not supported by vxworks"))
++    Err(io::const_error!(io::ErrorKind::Unsupported, "lchown not supported by this OS"))
+ }
+ 
+-#[cfg(not(any(target_os = "fuchsia", target_os = "vxworks", target_os = "wasi")))]
++#[cfg(not(any(
++    target_os = "fuchsia",
++    target_os = "vxworks",
++    target_os = "wasi",
++    target_os = "purec"
++)))]
+ pub fn chroot(dir: &Path) -> io::Result<()> {
+     run_path_with_cstr(dir, &|dir| cvt(unsafe { libc::chroot(dir.as_ptr()) }).map(|_| ()))
+ }
+ 
+-#[cfg(target_os = "vxworks")]
++#[cfg(any(target_os = "vxworks", target_os = "purec"))]
+ pub fn chroot(dir: &Path) -> io::Result<()> {
+     let _ = dir;
+-    Err(io::const_error!(io::ErrorKind::Unsupported, "chroot not supported by vxworks"))
++    Err(io::const_error!(io::ErrorKind::Unsupported, "chroot not supported by this OS"))
+ }
+ 
+-#[cfg(not(target_os = "wasi"))]
++#[cfg(target_os = "purec")]
++pub fn mkfifo(_path: &Path, _mode: u32) -> io::Result<()> {
++    Err(io::const_error!(io::ErrorKind::Unsupported, "mkfifo not supported by this OS"))
++}
++
++#[cfg(not(any(target_os = "wasi", target_os = "purec")))]
+ pub fn mkfifo(path: &Path, mode: u32) -> io::Result<()> {
+     run_path_with_cstr(path, &|path| {
+         cvt(unsafe { libc::mkfifo(path.as_ptr(), mode.try_into().unwrap()) }).map(|_| ())
+diff --git a/library/std/src/sys/io/error/unix.rs b/library/std/src/sys/io/error/unix.rs
+index 5f60abf..487b760 100644
+--- a/library/std/src/sys/io/error/unix.rs
++++ b/library/std/src/sys/io/error/unix.rs
+@@ -17,6 +17,7 @@ unsafe extern "C" {
+             target_os = "fuchsia",
+             target_os = "l4re",
+             target_os = "hurd",
++            target_os = "purec",
+             target_os = "teeos",
+         ),
+         link_name = "__errno_location"
+diff --git a/library/std/src/sys/net/connection/socket/mod.rs b/library/std/src/sys/net/connection/socket/mod.rs
+index 4e5de02..fcc1363 100644
+--- a/library/std/src/sys/net/connection/socket/mod.rs
++++ b/library/std/src/sys/net/connection/socket/mod.rs
+@@ -66,6 +66,7 @@ cfg_select! {
+         target_os = "linux",
+         target_os = "android",
+         target_os = "hurd",
++        target_os = "purec",
+         target_os = "dragonfly",
+         target_os = "freebsd",
+         target_os = "openbsd",
+diff --git a/library/std/src/sys/net/connection/socket/unix.rs b/library/std/src/sys/net/connection/socket/unix.rs
+index 15e9dc2..94de466 100644
+--- a/library/std/src/sys/net/connection/socket/unix.rs
++++ b/library/std/src/sys/net/connection/socket/unix.rs
+@@ -71,6 +71,7 @@ impl Socket {
+                 target_os = "freebsd",
+                 target_os = "illumos",
+                 target_os = "hurd",
++                target_os = "purec",
+                 target_os = "linux",
+                 target_os = "netbsd",
+                 target_os = "openbsd",
+@@ -125,6 +126,7 @@ impl Socket {
+                     target_os = "illumos",
+                     target_os = "linux",
+                     target_os = "hurd",
++                    target_os = "purec",
+                     target_os = "netbsd",
+                     target_os = "openbsd",
+                     target_os = "cygwin",
+@@ -260,6 +262,7 @@ impl Socket {
+                 target_os = "illumos",
+                 target_os = "linux",
+                 target_os = "hurd",
++                target_os = "purec",
+                 target_os = "netbsd",
+                 target_os = "openbsd",
+                 target_os = "cygwin",
+diff --git a/library/std/src/sys/pal/unix/stack_overflow.rs b/library/std/src/sys/pal/unix/stack_overflow.rs
+index 5604e3e..063bf79 100644
+--- a/library/std/src/sys/pal/unix/stack_overflow.rs
++++ b/library/std/src/sys/pal/unix/stack_overflow.rs
+@@ -32,6 +32,7 @@ impl Drop for Handler {
+         target_os = "linux",
+         target_os = "freebsd",
+         target_os = "hurd",
++        target_os = "purec",
+         target_os = "macos",
+         target_os = "netbsd",
+         target_os = "openbsd",
+@@ -50,6 +51,7 @@ mod thread_info;
+         target_os = "linux",
+         target_os = "freebsd",
+         target_os = "hurd",
++        target_os = "purec",
+         target_os = "macos",
+         target_os = "netbsd",
+         target_os = "openbsd",
+@@ -398,6 +400,7 @@ mod imp {
+         target_os = "freebsd",
+         target_os = "netbsd",
+         target_os = "hurd",
++        target_os = "purec",
+         target_os = "linux",
+         target_os = "l4re"
+     ))]
+@@ -485,7 +488,7 @@ mod imp {
+             // The FreeBSD code cannot be checked on non-BSDs.
+             #[cfg(target_os = "freebsd")]
+             install_main_guard_freebsd(page_size)
+-        } else if cfg!(any(target_os = "netbsd", target_os = "openbsd")) {
++        } else if cfg!(any(target_os = "netbsd", target_os = "openbsd", target_os = "purec")) {
+             install_main_guard_bsds(page_size)
+         } else {
+             // SAFETY: guaranteed by caller.
+@@ -639,6 +642,7 @@ mod imp {
+         target_os = "android",
+         target_os = "freebsd",
+         target_os = "hurd",
++        target_os = "purec",
+         target_os = "linux",
+         target_os = "netbsd",
+         target_os = "l4re"
+@@ -699,7 +703,12 @@ mod imp {
+             );
+ 
+             let stackaddr = stackptr.addr();
+-            ret = if cfg!(any(target_os = "freebsd", target_os = "netbsd", target_os = "hurd")) {
++            ret = if cfg!(any(
++                target_os = "freebsd",
++                target_os = "netbsd",
++                target_os = "hurd",
++                target_os = "purec"
++            )) {
+                 Some(stackaddr - guardsize..stackaddr)
+             } else if cfg!(all(target_os = "linux", target_env = "musl")) {
+                 Some(stackaddr - guardsize..stackaddr)
+@@ -740,6 +749,7 @@ mod imp {
+         target_os = "linux",
+         target_os = "freebsd",
+         target_os = "hurd",
++        target_os = "purec",
+         target_os = "macos",
+         target_os = "netbsd",
+         target_os = "openbsd",
+diff --git a/library/std/src/sys/paths/unix.rs b/library/std/src/sys/paths/unix.rs
+index e023451..6830631 100644
+--- a/library/std/src/sys/paths/unix.rs
++++ b/library/std/src/sys/paths/unix.rs
+@@ -282,6 +282,30 @@ pub fn current_exe() -> io::Result<PathBuf> {
+     }
+ }
+ 
++// /proc/self/exe в ядре пока нет. Если появится, возьмём его, иначе ищем себя по argv[0] и PATH.
++#[cfg(target_os = "purec")]
++pub fn current_exe() -> io::Result<PathBuf> {
++    if let Ok(path) = crate::fs::read_link("/proc/self/exe") {
++        return Ok(path);
++    }
++    let argv0 = crate::env::args_os().next().ok_or(io::const_error!(
++        io::ErrorKind::Uncategorized,
++        "no current exe available: argv is empty",
++    ))?;
++    if argv0.as_encoded_bytes().contains(&b'/') {
++        return crate::fs::canonicalize(argv0);
++    }
++    if let Some(paths) = crate::env::var_os("PATH") {
++        for dir in crate::env::split_paths(&paths) {
++            let candidate = dir.join(&argv0);
++            if candidate.is_file() {
++                return crate::fs::canonicalize(candidate);
++            }
++        }
++    }
++    Err(io::const_error!(io::ErrorKind::NotFound, "current exe not found in PATH"))
++}
++
+ #[cfg(any(target_os = "nto", target_os = "qnx"))]
+ pub fn current_exe() -> io::Result<PathBuf> {
+     let mut e = crate::fs::read("/proc/self/exefile")?;
+diff --git a/library/std/src/sys/pipe/unix.rs b/library/std/src/sys/pipe/unix.rs
+index 86397ec..8c8e3f3 100644
+--- a/library/std/src/sys/pipe/unix.rs
++++ b/library/std/src/sys/pipe/unix.rs
+@@ -17,6 +17,7 @@ pub fn pipe() -> io::Result<(Pipe, Pipe)> {
+             target_os = "dragonfly",
+             target_os = "freebsd",
+             target_os = "hurd",
++            target_os = "purec",
+             target_os = "illumos",
+             target_os = "linux",
+             target_os = "netbsd",
+diff --git a/library/std/src/sys/process/unix/unix.rs b/library/std/src/sys/process/unix/unix.rs
+index aa47fcb..65fe7a9 100644
+--- a/library/std/src/sys/process/unix/unix.rs
++++ b/library/std/src/sys/process/unix/unix.rs
+@@ -301,7 +301,10 @@ impl Command {
+         {
+             if let Some(_g) = self.get_groups() {
+                 //FIXME: Redox kernel does not support setgroups yet
+-                #[cfg(not(target_os = "redox"))]
++                // У PureC дополнительных групп нет, поэтому честная ошибка, а не молчание.
++                #[cfg(target_os = "purec")]
++                return Err(io::Error::from_raw_os_error(libc::ENOSYS));
++                #[cfg(not(any(target_os = "redox", target_os = "purec")))]
+                 cvt(libc::setgroups(_g.len().try_into().unwrap(), _g.as_ptr()))?;
+             }
+             if let Some(u) = self.get_gid() {
+@@ -315,7 +318,7 @@ impl Command {
+                 // uid has dropped, we may still have groups that enable us to
+                 // do super-user things.
+                 //FIXME: Redox kernel does not support setgroups yet
+-                #[cfg(not(target_os = "redox"))]
++                #[cfg(not(any(target_os = "redox", target_os = "purec")))]
+                 if self.get_groups().is_none() {
+                     let res = cvt(libc::setgroups(0, crate::ptr::null()));
+                     if let Err(e) = res {
+@@ -331,12 +334,12 @@ impl Command {
+             }
+         }
+         if let Some(chroot) = self.get_chroot() {
+-            #[cfg(not(target_os = "fuchsia"))]
++            #[cfg(not(any(target_os = "fuchsia", target_os = "purec")))]
+             cvt(libc::chroot(chroot.as_ptr()))?;
+-            #[cfg(target_os = "fuchsia")]
++            #[cfg(any(target_os = "fuchsia", target_os = "purec"))]
+             return Err(io::const_error!(
+                 io::ErrorKind::Unsupported,
+-                "chroot not supported by fuchsia"
++                "chroot not supported by this OS"
+             ));
+         }
+         if let Some(cwd) = self.get_cwd() {
+@@ -1027,6 +1030,10 @@ impl Process {
+             // The `PIDFD_SIGNAL_PROCESS_GROUP` flag requires kernel >= 6.9
+             return pid_fd.send_process_group_signal(signal);
+         }
++        // sys_kill у PureC отрицательный pid не понимает, сигнала группе пока нет.
++        #[cfg(target_os = "purec")]
++        return Err(io::Error::UNSUPPORTED_PLATFORM);
++        #[cfg(not(target_os = "purec"))]
+         cvt(unsafe { libc::killpg(self.pid, signal) }).map(drop)
+     }
+ 
+diff --git a/library/std/src/sys/random/mod.rs b/library/std/src/sys/random/mod.rs
+index bc3dd50..47379d1 100644
+--- a/library/std/src/sys/random/mod.rs
++++ b/library/std/src/sys/random/mod.rs
+@@ -44,7 +44,7 @@ cfg_select! {
+         mod hermit;
+         pub use hermit::fill_bytes;
+     }
+-    any(target_os = "horizon", target_os = "cygwin") => {
++    any(target_os = "horizon", target_os = "cygwin", target_os = "purec") => {
+         // FIXME(horizon): add arc4random_buf to shim-3ds
+         mod getrandom;
+         pub use getrandom::fill_bytes;
+diff --git a/library/std/src/sys/thread/mod.rs b/library/std/src/sys/thread/mod.rs
+index dfbfc2b..894a193 100644
+--- a/library/std/src/sys/thread/mod.rs
++++ b/library/std/src/sys/thread/mod.rs
+@@ -69,6 +69,7 @@ cfg_select! {
+             target_os = "illumos",
+             target_os = "dragonfly",
+             target_os = "hurd",
++            target_os = "purec",
+             target_os = "vxworks",
+             target_os = "wasi",
+             target_vendor = "apple",
+@@ -144,6 +145,7 @@ cfg_select! {
+     target_os = "illumos",
+     target_os = "dragonfly",
+     target_os = "hurd",
++    target_os = "purec",
+     target_os = "vxworks",
+     target_os = "wasi",
+     target_vendor = "apple",
+diff --git a/library/std/src/sys/thread/unix.rs b/library/std/src/sys/thread/unix.rs
+index b7908de..6c041aa 100644
+--- a/library/std/src/sys/thread/unix.rs
++++ b/library/std/src/sys/thread/unix.rs
+@@ -160,6 +160,7 @@ pub fn available_parallelism() -> io::Result<NonZero<usize>> {
+             target_os = "emscripten",
+             target_os = "fuchsia",
+             target_os = "hurd",
++            target_os = "purec",
+             target_os = "linux",
+             target_os = "aix",
+             target_vendor = "apple",
+@@ -445,7 +446,8 @@ pub fn set_name(name: &CStr) {
+     target_os = "freebsd",
+     target_os = "dragonfly",
+     target_os = "nuttx",
+-    target_os = "cygwin"
++    target_os = "cygwin",
++    target_os = "purec"
+ ))]
+ pub fn set_name(name: &CStr) {
+     unsafe {
+@@ -666,6 +668,7 @@ pub fn sleep(dur: Duration) {
+     target_os = "illumos",
+     target_os = "dragonfly",
+     target_os = "hurd",
++    target_os = "purec",
+     target_os = "vxworks",
+     target_os = "wasi",
+ ))]
+diff --git a/library/unwind/src/lib.rs b/library/unwind/src/lib.rs
+index fb0acda..11f37eb 100644
+--- a/library/unwind/src/lib.rs
++++ b/library/unwind/src/lib.rs
+@@ -236,6 +236,11 @@ cfg_select! {
+     }
+ }
+ 
++// LLVM libunwind из mk/cxx, лежит рядом с rlib-ами таргета.
++#[cfg(target_os = "purec")]
++#[link(name = "unwind", kind = "static", modifiers = "-bundle")]
++unsafe extern "C" {}
++
+ #[cfg(target_os = "hurd")]
+ #[link(name = "gcc_s")]
+ unsafe extern "C" {}
+diff --git a/library/vendor/libc-0.2.189/build.rs b/library/vendor/libc-0.2.189/build.rs
+index 67da9c6..7c2b329 100644
+--- a/library/vendor/libc-0.2.189/build.rs
++++ b/library/vendor/libc-0.2.189/build.rs
+@@ -47,6 +47,7 @@ const CHECK_CFG_EXTRA: &[(&str, &[&str])] = &[
+         "target_os",
+         &[
+             "switch", "aix", "ohos", "hurd", "rtems", "visionos", "nuttx", "cygwin", "qurt", "qnx",
++            "purec",
+         ],
+     ),
+     (
+diff --git a/library/vendor/libc-0.2.189/src/new/mod.rs b/library/vendor/libc-0.2.189/src/new/mod.rs
+index f4387e7..a8ce61e 100644
+--- a/library/vendor/libc-0.2.189/src/new/mod.rs
++++ b/library/vendor/libc-0.2.189/src/new/mod.rs
+@@ -102,6 +102,9 @@ cfg_if! {
+     } else if #[cfg(target_os = "openbsd")] {
+         mod openbsd;
+         pub(crate) use openbsd::*;
++    } else if #[cfg(target_os = "purec")] {
++        mod purec;
++        pub(crate) use purec::*;
+     } else if #[cfg(target_os = "qurt")] {
+         pub mod qurt;
+     } else if #[cfg(target_os = "redox")] {
+diff --git a/library/vendor/libc-0.2.189/src/new/purec/mod.rs b/library/vendor/libc-0.2.189/src/new/purec/mod.rs
+new file mode 100644
+index 0000000..c3a4664
+--- /dev/null
++++ b/library/vendor/libc-0.2.189/src/new/purec/mod.rs
+@@ -0,0 +1,9 @@
++//! PureC OS libc.
++
++pub(crate) mod unistd {
++    pub use crate::new::common::posix::unistd::{
++        STDERR_FILENO,
++        STDIN_FILENO,
++        STDOUT_FILENO,
++    };
++}
+diff --git a/library/vendor/libc-0.2.189/src/unix/mod.rs b/library/vendor/libc-0.2.189/src/unix/mod.rs
+index 6c64020..5a67e07 100644
+--- a/library/vendor/libc-0.2.189/src/unix/mod.rs
++++ b/library/vendor/libc-0.2.189/src/unix/mod.rs
+@@ -535,6 +535,8 @@ cfg_if! {
+             link(name = "c", cfg(not(target_feature = "crt-static")))
+         )]
+         extern "C" {}
++    } else if #[cfg(target_os = "purec")] {
++        // libpurec, libm и компанию подставляет спека таргета (late_link_args).
+     } else if #[cfg(target_os = "emscripten")] {
+         // Don't pass -lc to Emscripten, it breaks. See:
+         // https://github.com/emscripten-core/emscripten/issues/22758
+@@ -2514,6 +2516,9 @@ cfg_if! {
+     } else if #[cfg(target_os = "nuttx")] {
+         mod nuttx;
+         pub use self::nuttx::*;
++    } else if #[cfg(target_os = "purec")] {
++        mod purec;
++        pub use self::purec::*;
+     } else {
+         // Unknown target_os
+     }
+diff --git a/library/vendor/libc-0.2.189/src/unix/purec/mod.rs b/library/vendor/libc-0.2.189/src/unix/purec/mod.rs
+new file mode 100644
+index 0000000..9ede8ed
+--- /dev/null
++++ b/library/vendor/libc-0.2.189/src/unix/purec/mod.rs
+@@ -0,0 +1,759 @@
++//! PureC OS. Раскладки один в один из libc/include/hosted, числа почти как в Linux,
++//! но структуры СВОИ: не копируй сюда linux_like, будет пиздец.
++
++use crate::prelude::*;
++
++mod consts;
++pub use self::consts::*;
++
++pub type clock_t = c_long;
++pub type time_t = c_long;
++pub type suseconds_t = c_long;
++pub type useconds_t = c_uint;
++pub type off_t = c_long;
++pub type mode_t = c_uint;
++pub type dev_t = c_ulonglong;
++pub type ino_t = c_ulonglong;
++pub type nlink_t = c_uint;
++pub type blksize_t = c_long;
++pub type blkcnt_t = c_long;
++pub type id_t = c_uint;
++pub type clockid_t = c_int;
++pub type timer_t = *mut c_void;
++pub type rlim_t = c_ulong;
++pub type fsblkcnt_t = c_ulong;
++pub type fsfilcnt_t = c_ulong;
++pub type socklen_t = c_uint;
++pub type sa_family_t = c_ushort;
++pub type nfds_t = c_ulong;
++pub type sigset_t = c_ulong;
++pub type speed_t = c_uint;
++pub type tcflag_t = c_uint;
++pub type wchar_t = c_int;
++pub type nl_item = c_int;
++pub type greg_t = c_long;
++
++pub type pthread_t = c_ulong;
++pub type pthread_key_t = c_uint;
++pub type pthread_once_t = c_int;
++pub type pthread_spinlock_t = c_int;
++
++pub type Elf64_Half = u16;
++pub type Elf64_Word = u32;
++pub type Elf64_Off = u64;
++pub type Elf64_Addr = u64;
++pub type Elf64_Xword = u64;
++
++extern_ty! {
++    pub type timezone;
++}
++
++s! {
++    pub struct stat {
++        pub st_dev: dev_t,
++        pub st_ino: ino_t,
++        pub st_nlink: nlink_t,
++        pub st_blksize: c_ulong,
++        pub st_size: off_t,
++        pub st_mode: mode_t,
++        pub st_uid: crate::uid_t,
++        pub st_gid: crate::gid_t,
++        pub st_rdev: dev_t,
++        pub st_blocks: c_longlong,
++        // В C это timespec st_atim/st_mtim/st_ctim, тут разложено как у Linux.
++        pub st_atime: time_t,
++        pub st_atime_nsec: c_long,
++        pub st_mtime: time_t,
++        pub st_mtime_nsec: c_long,
++        pub st_ctime: time_t,
++        pub st_ctime_nsec: c_long,
++    }
++
++    pub struct statvfs {
++        pub f_bsize: c_ulong,
++        pub f_frsize: c_ulong,
++        pub f_blocks: fsblkcnt_t,
++        pub f_bfree: fsblkcnt_t,
++        pub f_bavail: fsblkcnt_t,
++        pub f_files: fsfilcnt_t,
++        pub f_ffree: fsfilcnt_t,
++        pub f_favail: fsfilcnt_t,
++        pub f_fsid: c_ulong,
++        pub f_flag: c_ulong,
++        pub f_namemax: c_ulong,
++    }
++
++    pub struct dirent {
++        pub d_ino: c_ulong,
++        pub d_type: c_uchar,
++        pub d_name: [c_char; 256],
++    }
++
++    pub struct flock {
++        pub l_type: c_short,
++        pub l_whence: c_short,
++        pub l_start: off_t,
++        pub l_len: off_t,
++        pub l_pid: crate::pid_t,
++    }
++
++    pub struct tm {
++        pub tm_sec: c_int,
++        pub tm_min: c_int,
++        pub tm_hour: c_int,
++        pub tm_mday: c_int,
++        pub tm_mon: c_int,
++        pub tm_year: c_int,
++        pub tm_wday: c_int,
++        pub tm_yday: c_int,
++        pub tm_isdst: c_int,
++    }
++
++    pub struct itimerspec {
++        pub it_interval: crate::timespec,
++        pub it_value: crate::timespec,
++    }
++
++    pub struct passwd {
++        pub pw_name: *mut c_char,
++        pub pw_passwd: *mut c_char,
++        pub pw_uid: crate::uid_t,
++        pub pw_gid: crate::gid_t,
++        pub pw_gecos: *mut c_char,
++        pub pw_dir: *mut c_char,
++        pub pw_shell: *mut c_char,
++    }
++
++    pub struct fd_set {
++        bits: [u64; FD_SETSIZE / 64],
++    }
++
++    pub struct utsname {
++        pub sysname: [c_char; 65],
++        pub nodename: [c_char; 65],
++        pub release: [c_char; 65],
++        pub version: [c_char; 65],
++        pub machine: [c_char; 65],
++        pub domainname: [c_char; 65],
++    }
++
++    pub struct sockaddr {
++        pub sa_family: sa_family_t,
++        pub sa_data: [c_char; 14],
++    }
++
++    pub struct sockaddr_storage {
++        pub ss_family: sa_family_t,
++        // В C массив char, выравнивание 2. Больше нам и не обещали.
++        __ss_pad: Padding<[c_char; 126]>,
++    }
++
++    pub struct sockaddr_un {
++        pub sun_family: sa_family_t,
++        pub sun_path: [c_char; 108],
++    }
++
++    pub struct in_addr {
++        pub s_addr: crate::in_addr_t,
++    }
++
++    pub struct sockaddr_in {
++        pub sin_family: sa_family_t,
++        pub sin_port: crate::in_port_t,
++        pub sin_addr: in_addr,
++        pub sin_zero: [c_uchar; 8],
++    }
++
++    pub struct sockaddr_in6 {
++        pub sin6_family: sa_family_t,
++        pub sin6_port: crate::in_port_t,
++        pub sin6_flowinfo: u32,
++        pub sin6_addr: crate::in6_addr,
++        pub sin6_scope_id: u32,
++    }
++
++    pub struct addrinfo {
++        pub ai_flags: c_int,
++        pub ai_family: c_int,
++        pub ai_socktype: c_int,
++        pub ai_protocol: c_int,
++        pub ai_addrlen: socklen_t,
++        pub ai_addr: *mut crate::sockaddr,
++        pub ai_canonname: *mut c_char,
++        pub ai_next: *mut addrinfo,
++    }
++
++    pub struct msghdr {
++        pub msg_name: *mut c_void,
++        pub msg_namelen: socklen_t,
++        pub msg_iov: *mut crate::iovec,
++        pub msg_iovlen: size_t,
++        pub msg_control: *mut c_void,
++        pub msg_controllen: size_t,
++        pub msg_flags: c_int,
++    }
++
++    pub struct cmsghdr {
++        pub cmsg_len: size_t,
++        pub cmsg_level: c_int,
++        pub cmsg_type: c_int,
++    }
++
++    pub struct ucred {
++        pub pid: crate::pid_t,
++        pub uid: crate::uid_t,
++        pub gid: crate::gid_t,
++    }
++
++    pub struct siginfo_t {
++        pub si_signo: c_int,
++        pub si_code: c_int,
++        _si_addr: *mut c_void,
++        _si_pid: crate::pid_t,
++        _si_uid: crate::uid_t,
++        _si_status: c_int,
++    }
++
++    // Не юнион, как у людей: обработчик с SA_SIGINFO лежит в ОТДЕЛЬНОМ поле в хвосте.
++    pub struct sigaction {
++        pub sa_handler: crate::sighandler_t,
++        pub sa_mask: sigset_t,
++        pub sa_flags: c_int,
++        pub sa_sigaction: crate::sighandler_t,
++    }
++
++    pub struct stack_t {
++        pub ss_sp: *mut c_void,
++        pub ss_flags: c_int,
++        pub ss_size: size_t,
++    }
++
++    pub struct mcontext_t {
++        pub gregs: [greg_t; 23],
++        pub fpstate: *mut c_void,
++        __reserved: Padding<[c_ulonglong; 8]>,
++    }
++
++    pub struct ucontext_t {
++        pub uc_flags: c_ulong,
++        pub uc_link: *mut ucontext_t,
++        pub uc_stack: stack_t,
++        pub uc_mcontext: mcontext_t,
++        pub uc_sigmask: sigset_t,
++    }
++
++    pub struct termios {
++        pub c_iflag: tcflag_t,
++        pub c_oflag: tcflag_t,
++        pub c_cflag: tcflag_t,
++        pub c_lflag: tcflag_t,
++        pub c_cc: [crate::cc_t; NCCS],
++        pub c_ispeed: speed_t,
++        pub c_ospeed: speed_t,
++    }
++
++    pub struct sched_param {
++        pub sched_priority: c_int,
++    }
++
++    pub struct cpu_set_t {
++        bits: [c_ulong; 16],
++    }
++
++    pub struct sem_t {
++        value: c_int,
++        waiters: c_int,
++    }
++
++    pub struct pthread_mutex_t {
++        locked: c_int,
++        kind: c_int,
++        owner: c_int,
++        count: c_int,
++    }
++
++    pub struct pthread_mutexattr_t {
++        kind: c_int,
++    }
++
++    pub struct pthread_attr_t {
++        stack_size: size_t,
++        guard_size: size_t,
++        detach_state: c_int,
++        stack_addr: *mut c_void,
++    }
++
++    pub struct pthread_condattr_t {
++        clock: c_int,
++    }
++
++    pub struct pthread_cond_t {
++        seq: c_int,
++        waiters: c_int,
++    }
++
++    pub struct pthread_rwlock_t {
++        state: c_int,
++        reserved: c_int,
++    }
++
++    pub struct pthread_rwlockattr_t {
++        dummy: c_int,
++    }
++
++    pub struct posix_spawn_file_actions_t {
++        count: c_int,
++        capacity: c_int,
++        actions: *mut c_void,
++    }
++
++    pub struct posix_spawnattr_t {
++        flags: c_int,
++        sigmask: sigset_t,
++        sigdefault: sigset_t,
++        pgroup: crate::pid_t,
++    }
++
++    pub struct Dl_info {
++        pub dli_fname: *const c_char,
++        pub dli_fbase: *mut c_void,
++        pub dli_sname: *const c_char,
++        pub dli_saddr: *mut c_void,
++    }
++
++    pub struct Elf64_Phdr {
++        pub p_type: Elf64_Word,
++        pub p_flags: Elf64_Word,
++        pub p_offset: Elf64_Off,
++        pub p_vaddr: Elf64_Addr,
++        pub p_paddr: Elf64_Addr,
++        pub p_filesz: Elf64_Xword,
++        pub p_memsz: Elf64_Xword,
++        pub p_align: Elf64_Xword,
++    }
++
++    pub struct dl_phdr_info {
++        pub dlpi_addr: Elf64_Addr,
++        pub dlpi_name: *const c_char,
++        pub dlpi_phdr: *const Elf64_Phdr,
++        pub dlpi_phnum: Elf64_Half,
++        pub dlpi_adds: c_ulonglong,
++        pub dlpi_subs: c_ulonglong,
++        pub dlpi_tls_modid: size_t,
++        pub dlpi_tls_data: *mut c_void,
++    }
++
++    #[repr(packed)]
++    pub struct epoll_event {
++        pub events: u32,
++        pub u64: u64,
++    }
++
++    pub struct lconv {
++        pub decimal_point: *mut c_char,
++        pub thousands_sep: *mut c_char,
++        pub grouping: *mut c_char,
++        pub int_curr_symbol: *mut c_char,
++        pub currency_symbol: *mut c_char,
++        pub mon_decimal_point: *mut c_char,
++        pub mon_thousands_sep: *mut c_char,
++        pub mon_grouping: *mut c_char,
++        pub positive_sign: *mut c_char,
++        pub negative_sign: *mut c_char,
++        pub int_frac_digits: c_char,
++        pub frac_digits: c_char,
++        pub p_cs_precedes: c_char,
++        pub p_sep_by_space: c_char,
++        pub n_cs_precedes: c_char,
++        pub n_sep_by_space: c_char,
++        pub p_sign_posn: c_char,
++        pub n_sign_posn: c_char,
++        pub int_p_cs_precedes: c_char,
++        pub int_p_sep_by_space: c_char,
++        pub int_n_cs_precedes: c_char,
++        pub int_n_sep_by_space: c_char,
++        pub int_p_sign_posn: c_char,
++        pub int_n_sign_posn: c_char,
++    }
++}
++
++impl siginfo_t {
++    pub unsafe fn si_addr(&self) -> *mut c_void {
++        self._si_addr
++    }
++
++    pub unsafe fn si_pid(&self) -> crate::pid_t {
++        self._si_pid
++    }
++
++    pub unsafe fn si_uid(&self) -> crate::uid_t {
++        self._si_uid
++    }
++
++    pub unsafe fn si_status(&self) -> c_int {
++        self._si_status
++    }
++}
++
++// Чего нет в заголовках libc, но без чего std не соберётся. Числа как в Linux,
++// ядро на незнакомую опцию сокета честно отвечает ошибкой.
++pub const ESTALE: c_int = 116;
++pub const EDQUOT: c_int = 122;
++pub const ENOTRECOVERABLE: c_int = 131;
++pub const EMSGSIZE: c_int = 90;
++pub const SIGURG: c_int = 23;
++pub const SIGXCPU: c_int = 24;
++pub const SIGXFSZ: c_int = 25;
++pub const SIGVTALRM: c_int = 26;
++pub const SIGPROF: c_int = 27;
++pub const SIGWINCH: c_int = 28;
++pub const SIGIO: c_int = 29;
++pub const SIGSYS: c_int = 31;
++pub const WUNTRACED: c_int = 2;
++pub const IP_TTL: c_int = 2;
++pub const IP_MULTICAST_TTL: c_int = 33;
++pub const IP_MULTICAST_LOOP: c_int = 34;
++pub const IP_ADD_MEMBERSHIP: c_int = 35;
++pub const IP_DROP_MEMBERSHIP: c_int = 36;
++pub const IPV6_MULTICAST_LOOP: c_int = 19;
++pub const IPV6_ADD_MEMBERSHIP: c_int = 20;
++pub const IPV6_DROP_MEMBERSHIP: c_int = 21;
++pub const IPV6_V6ONLY: c_int = 26;
++
++pub const PTHREAD_MUTEX_INITIALIZER: pthread_mutex_t =
++    pthread_mutex_t { locked: 0, kind: 0, owner: 0, count: 0 };
++pub const PTHREAD_COND_INITIALIZER: pthread_cond_t = pthread_cond_t { seq: 0, waiters: 0 };
++pub const PTHREAD_RWLOCK_INITIALIZER: pthread_rwlock_t =
++    pthread_rwlock_t { state: 0, reserved: 0 };
++
++s! {
++    pub struct ip_mreq {
++        pub imr_multiaddr: in_addr,
++        pub imr_interface: in_addr,
++    }
++}
++
++const fn CMSG_ALIGN(len: usize) -> usize {
++    (len + size_of::<usize>() - 1) & !(size_of::<usize>() - 1)
++}
++
++f! {
++    pub unsafe fn CMSG_FIRSTHDR(mhdr: *const msghdr) -> *mut cmsghdr {
++        if (*mhdr).msg_controllen >= size_of::<cmsghdr>() {
++            (*mhdr).msg_control.cast::<cmsghdr>()
++        } else {
++            core::ptr::null_mut::<cmsghdr>()
++        }
++    }
++
++    pub unsafe fn CMSG_DATA(cmsg: *const cmsghdr) -> *mut c_uchar {
++        cmsg.add(1) as *mut c_uchar
++    }
++
++    pub const unsafe fn CMSG_SPACE(length: c_uint) -> c_uint {
++        (CMSG_ALIGN(length as usize) + CMSG_ALIGN(size_of::<cmsghdr>())) as c_uint
++    }
++
++    pub const unsafe fn CMSG_LEN(length: c_uint) -> c_uint {
++        CMSG_ALIGN(size_of::<cmsghdr>()) as c_uint + length
++    }
++
++    pub unsafe fn CMSG_NXTHDR(mhdr: *const msghdr, cmsg: *const cmsghdr) -> *mut cmsghdr {
++        if (*cmsg).cmsg_len < size_of::<cmsghdr>() {
++            return core::ptr::null_mut::<cmsghdr>();
++        }
++        let next = cmsg as usize + CMSG_ALIGN((*cmsg).cmsg_len);
++        let end = (*mhdr).msg_control as usize + (*mhdr).msg_controllen;
++        if next + size_of::<cmsghdr>() > end {
++            core::ptr::null_mut::<cmsghdr>()
++        } else {
++            next as *mut cmsghdr
++        }
++    }
++
++    pub unsafe fn FD_CLR(fd: c_int, set: *mut fd_set) -> () {
++        (*set).bits[fd as usize / 64] &= !(1 << (fd as usize % 64));
++    }
++
++    pub unsafe fn FD_ISSET(fd: c_int, set: *const fd_set) -> bool {
++        (*set).bits[fd as usize / 64] & (1 << (fd as usize % 64)) != 0
++    }
++
++    pub unsafe fn FD_SET(fd: c_int, set: *mut fd_set) -> () {
++        (*set).bits[fd as usize / 64] |= 1 << (fd as usize % 64);
++    }
++
++    pub unsafe fn FD_ZERO(set: *mut fd_set) -> () {
++        (*set).bits = [0; FD_SETSIZE / 64];
++    }
++
++    pub unsafe fn CPU_ZERO(set: &mut cpu_set_t) -> () {
++        set.bits = [0; 16];
++    }
++
++    pub unsafe fn CPU_SET(cpu: usize, set: &mut cpu_set_t) -> () {
++        set.bits[cpu / 64] |= 1 << (cpu % 64);
++    }
++
++    pub unsafe fn CPU_CLR(cpu: usize, set: &mut cpu_set_t) -> () {
++        set.bits[cpu / 64] &= !(1 << (cpu % 64));
++    }
++
++    pub unsafe fn CPU_ISSET(cpu: usize, set: &cpu_set_t) -> bool {
++        set.bits[cpu / 64] & (1 << (cpu % 64)) != 0
++    }
++
++    pub unsafe fn CPU_COUNT(set: &cpu_set_t) -> c_int {
++        let mut count = 0;
++        for word in set.bits.iter() {
++            count += word.count_ones();
++        }
++        count as c_int
++    }
++}
++
++safe_f! {
++    pub const safe fn WIFEXITED(status: c_int) -> bool {
++        (status & 0x7f) == 0
++    }
++
++    pub const safe fn WEXITSTATUS(status: c_int) -> c_int {
++        (status >> 8) & 0xff
++    }
++
++    pub const safe fn WIFSIGNALED(status: c_int) -> bool {
++        (status & 0x7f) != 0
++    }
++
++    pub const safe fn WTERMSIG(status: c_int) -> c_int {
++        status & 0x7f
++    }
++
++    // Остановленных и дампнутых процессов у нас пока не бывает.
++    pub const safe fn WIFSTOPPED(_status: c_int) -> bool {
++        false
++    }
++
++    pub const safe fn WSTOPSIG(status: c_int) -> c_int {
++        (status >> 8) & 0xff
++    }
++
++    pub const safe fn WIFCONTINUED(_status: c_int) -> bool {
++        false
++    }
++
++    pub const safe fn WCOREDUMP(_status: c_int) -> bool {
++        false
++    }
++}
++
++extern "C" {
++    pub static mut environ: *mut *mut c_char;
++
++    pub fn __errno_location() -> *mut c_int;
++    pub fn strerror_r(errnum: c_int, buf: *mut c_char, buflen: size_t) -> c_int;
++    pub fn memrchr(cx: *const c_void, c: c_int, n: size_t) -> *mut c_void;
++    pub fn memmem(
++        haystack: *const c_void,
++        haystack_len: size_t,
++        needle: *const c_void,
++        needle_len: size_t,
++    ) -> *mut c_void;
++    pub fn clearenv() -> c_int;
++    pub fn aligned_alloc(alignment: size_t, size: size_t) -> *mut c_void;
++    pub fn memalign(alignment: size_t, size: size_t) -> *mut c_void;
++    pub fn mkostemp(template: *mut c_char, flags: c_int) -> c_int;
++    pub fn getloadavg(loadavg: *mut c_double, count: c_int) -> c_int;
++
++    pub fn fdatasync(fd: c_int) -> c_int;
++    pub fn posix_fallocate(fd: c_int, offset: off_t, len: off_t) -> c_int;
++    pub fn futimens(fd: c_int, times: *const crate::timespec) -> c_int;
++    pub fn utimensat(
++        dirfd: c_int,
++        path: *const c_char,
++        times: *const crate::timespec,
++        flag: c_int,
++    ) -> c_int;
++    pub fn mkdirat(dirfd: c_int, path: *const c_char, mode: mode_t) -> c_int;
++    pub fn fdopendir(fd: c_int) -> *mut crate::DIR;
++    pub fn dirfd(dirp: *mut crate::DIR) -> c_int;
++    pub fn pipe2(fds: *mut c_int, flags: c_int) -> c_int;
++    pub fn getrandom(buf: *mut c_void, len: size_t, flags: c_uint) -> ssize_t;
++    pub fn getentropy(buf: *mut c_void, len: size_t) -> c_int;
++
++    pub fn accept4(
++        fd: c_int,
++        addr: *mut crate::sockaddr,
++        len: *mut socklen_t,
++        flags: c_int,
++    ) -> c_int;
++    pub fn bind(fd: c_int, addr: *const crate::sockaddr, len: socklen_t) -> c_int;
++    pub fn recvfrom(
++        fd: c_int,
++        buf: *mut c_void,
++        len: size_t,
++        flags: c_int,
++        addr: *mut crate::sockaddr,
++        addrlen: *mut socklen_t,
++    ) -> ssize_t;
++    pub fn recvmsg(fd: c_int, msg: *mut msghdr, flags: c_int) -> ssize_t;
++    pub fn sendmsg(fd: c_int, msg: *const msghdr, flags: c_int) -> ssize_t;
++    pub fn readv(fd: c_int, iov: *const crate::iovec, iovcnt: c_int) -> ssize_t;
++    pub fn writev(fd: c_int, iov: *const crate::iovec, iovcnt: c_int) -> ssize_t;
++    pub fn getnameinfo(
++        sa: *const crate::sockaddr,
++        salen: socklen_t,
++        host: *mut c_char,
++        hostlen: socklen_t,
++        serv: *mut c_char,
++        servlen: socklen_t,
++        flags: c_int,
++    ) -> c_int;
++
++    pub fn clock_getres(clk_id: clockid_t, tp: *mut crate::timespec) -> c_int;
++    pub fn clock_gettime(clk_id: clockid_t, tp: *mut crate::timespec) -> c_int;
++    pub fn clock_settime(clk_id: clockid_t, tp: *const crate::timespec) -> c_int;
++    pub fn clock_nanosleep(
++        clk_id: clockid_t,
++        flags: c_int,
++        rqtp: *const crate::timespec,
++        rmtp: *mut crate::timespec,
++    ) -> c_int;
++    pub fn gettimeofday(tp: *mut crate::timeval, tz: *mut c_void) -> c_int;
++    pub fn settimeofday(tv: *const crate::timeval, tz: *const crate::timezone) -> c_int;
++
++    pub fn mprotect(addr: *mut c_void, len: size_t, prot: c_int) -> c_int;
++    pub fn mremap(
++        addr: *mut c_void,
++        len: size_t,
++        new_len: size_t,
++        flags: c_int,
++        ...
++    ) -> *mut c_void;
++    pub fn madvise(addr: *mut c_void, len: size_t, advice: c_int) -> c_int;
++    pub fn memfd_create(name: *const c_char, flags: c_uint) -> c_int;
++    pub fn shm_open(name: *const c_char, oflag: c_int, mode: mode_t) -> c_int;
++    pub fn shm_unlink(name: *const c_char) -> c_int;
++
++    pub fn epoll_create(size: c_int) -> c_int;
++    pub fn epoll_create1(flags: c_int) -> c_int;
++    pub fn epoll_ctl(epfd: c_int, op: c_int, fd: c_int, event: *mut epoll_event) -> c_int;
++    pub fn epoll_wait(
++        epfd: c_int,
++        events: *mut epoll_event,
++        maxevents: c_int,
++        timeout: c_int,
++    ) -> c_int;
++    pub fn eventfd(init: c_uint, flags: c_int) -> c_int;
++    pub fn ioctl(fd: c_int, request: c_ulong, ...) -> c_int;
++    pub fn ppoll(
++        fds: *mut crate::pollfd,
++        nfds: nfds_t,
++        timeout: *const crate::timespec,
++        sigmask: *const sigset_t,
++    ) -> c_int;
++
++    pub fn getrlimit(resource: c_int, rlim: *mut crate::rlimit) -> c_int;
++    pub fn setrlimit(resource: c_int, rlim: *const crate::rlimit) -> c_int;
++
++    pub fn sigaltstack(ss: *const stack_t, oss: *mut stack_t) -> c_int;
++    pub fn sigsuspend(mask: *const sigset_t) -> c_int;
++
++    pub fn execvpe(
++        file: *const c_char,
++        argv: *const *const c_char,
++        envp: *const *const c_char,
++    ) -> c_int;
++    pub fn unshare(flags: c_int) -> c_int;
++    pub fn setns(fd: c_int, nstype: c_int) -> c_int;
++    pub fn wait4(
++        pid: crate::pid_t,
++        status: *mut c_int,
++        options: c_int,
++        rusage: *mut crate::rusage,
++    ) -> crate::pid_t;
++    pub fn sched_getaffinity(
++        pid: crate::pid_t,
++        cpusetsize: size_t,
++        cpuset: *mut cpu_set_t,
++    ) -> c_int;
++    pub fn sched_setaffinity(
++        pid: crate::pid_t,
++        cpusetsize: size_t,
++        cpuset: *const cpu_set_t,
++    ) -> c_int;
++
++    pub fn pthread_create(
++        native: *mut pthread_t,
++        attr: *const pthread_attr_t,
++        f: extern "C" fn(*mut c_void) -> *mut c_void,
++        value: *mut c_void,
++    ) -> c_int;
++    pub fn pthread_kill(thread: pthread_t, sig: c_int) -> c_int;
++    pub fn pthread_sigmask(how: c_int, set: *const sigset_t, oldset: *mut sigset_t) -> c_int;
++    pub fn pthread_atfork(
++        prepare: Option<unsafe extern "C" fn()>,
++        parent: Option<unsafe extern "C" fn()>,
++        child: Option<unsafe extern "C" fn()>,
++    ) -> c_int;
++    pub fn pthread_getattr_np(native: pthread_t, attr: *mut pthread_attr_t) -> c_int;
++    pub fn pthread_attr_getguardsize(attr: *const pthread_attr_t, size: *mut size_t) -> c_int;
++    pub fn pthread_attr_setguardsize(attr: *mut pthread_attr_t, size: size_t) -> c_int;
++    pub fn pthread_attr_getstack(
++        attr: *const pthread_attr_t,
++        stackaddr: *mut *mut c_void,
++        stacksize: *mut size_t,
++    ) -> c_int;
++    pub fn pthread_condattr_setclock(attr: *mut pthread_condattr_t, clock: clockid_t) -> c_int;
++    pub fn pthread_setname_np(thread: pthread_t, name: *const c_char) -> c_int;
++    pub fn pthread_getname_np(thread: pthread_t, name: *mut c_char, len: size_t) -> c_int;
++    pub fn sem_init(sem: *mut sem_t, pshared: c_int, value: c_uint) -> c_int;
++    pub fn sem_destroy(sem: *mut sem_t) -> c_int;
++    pub fn sem_timedwait(sem: *mut sem_t, abstime: *const crate::timespec) -> c_int;
++
++    pub fn getpwnam_r(
++        name: *const c_char,
++        pwd: *mut passwd,
++        buf: *mut c_char,
++        buflen: size_t,
++        result: *mut *mut passwd,
++    ) -> c_int;
++    pub fn getpwuid_r(
++        uid: crate::uid_t,
++        pwd: *mut passwd,
++        buf: *mut c_char,
++        buflen: size_t,
++        result: *mut *mut passwd,
++    ) -> c_int;
++    pub fn getgrgid_r(
++        gid: crate::gid_t,
++        grp: *mut crate::group,
++        buf: *mut c_char,
++        buflen: size_t,
++        result: *mut *mut crate::group,
++    ) -> c_int;
++
++    pub fn posix_spawn(
++        pid: *mut crate::pid_t,
++        path: *const c_char,
++        file_actions: *const posix_spawn_file_actions_t,
++        attrp: *const posix_spawnattr_t,
++        argv: *const *mut c_char,
++        envp: *const *mut c_char,
++    ) -> c_int;
++    pub fn posix_spawnp(
++        pid: *mut crate::pid_t,
++        file: *const c_char,
++        file_actions: *const posix_spawn_file_actions_t,
++        attrp: *const posix_spawnattr_t,
++        argv: *const *mut c_char,
++        envp: *const *mut c_char,
++    ) -> c_int;
++
++    pub fn dl_iterate_phdr(
++        callback: Option<
++            unsafe extern "C" fn(info: *mut dl_phdr_info, size: size_t, data: *mut c_void) -> c_int,
++        >,
++        data: *mut c_void,
++    ) -> c_int;
++}
