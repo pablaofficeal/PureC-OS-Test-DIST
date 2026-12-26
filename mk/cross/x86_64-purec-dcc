@@ -11,7 +11,7 @@ base=(--target=x86_64-unknown-elf -D__purec__=1 -D__unix__ -m64 -mno-red-zone -f
 link=1 shared=0 args=()
 for arg in "$@"; do
     case "${arg}" in
-    -pthread|-lpthread|-ldl|-lrt|-lc) continue ;;
+    -pthread|-lpthread|-ldl|-lrt|-lc|-lm) continue ;;
     -shared) shared=1; continue ;;
     -c|-S|-E|-M|-MM) link=0 ;;
     esac
@@ -19,9 +19,8 @@ for arg in "$@"; do
 done
 [[ ${link} == 1 ]] || exec "${cc}" "${base[@]}" "${args[@]}"
 
-common=(-nostdlib -fuse-ld=lld -Wl,-Bdynamic -Wl,--hash-style=sysv -Wl,--eh-frame-hdr -Wl,-z,noexecstack -Wl,-z,norelro
-        -L"${bin}/lib")
-libs=(-Wl,--as-needed -l:libm.so.6 -Wl,--no-as-needed -l:libpurec.so.2)
+common=(-nostdlib -fuse-ld=lld -Wl,-Bdynamic -Wl,--hash-style=sysv -Wl,--eh-frame-hdr -Wl,-z,noexecstack -Wl,-z,norelro)
+libs=(-Wl,--as-needed "${bin}/lib/libm.so.6" -Wl,--no-as-needed "${bin}/lib/libpurec.so.2")
 if [[ ${shared} == 1 ]]; then
     exec "${cc}" "${base[@]}" "${common[@]}" -Wl,-shared "${args[@]}" "${libs[@]}"
 fi
