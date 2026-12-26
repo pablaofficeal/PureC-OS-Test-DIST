@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
-"""x86_64-unknown-purec.json для хостового rustc. gen_target.py <linker-script> <куда>
+"""x86_64-unknown-purec.json для хостового rustc. gen_target.py <куда>
 
-Скрипт линкера зашивается прямо в спеку, crt0.o и библиотеки лежат в self-contained,
-поэтому sysroot самодостаточный и его можно таскать куда угодно.
+Скрипты линкера, crt0 и библиотеки лежат в self-contained, поэтому sysroot
+самодостаточный и его можно таскать куда угодно. Статика по умолчанию,
+динамика через -C target-feature=-crt-static.
 """
 import json
 import pathlib
 import sys
 
-LIBS = ["--start-group", "-lpurefs", "-lm", "-lpurec", "--end-group"]
 FLAVORS = ["gnu", "gnu-lld"]
 
 spec = {
@@ -24,13 +24,20 @@ spec = {
     "max-atomic-width": 64,
     "linker-flavor": "gnu-lld",
     "linker": "ld.lld",
-    "link-script": pathlib.Path(sys.argv[1]).read_text(),
     # Как у musl: crt0 и .a наши, лежат в <sysroot>/lib/rustlib/<таргет>/lib/self-contained.
     "link-self-contained": {"components": ["crto", "libc", "unwind"]},
-    "pre-link-objects-fallback": {kind: ["crt0.o"] for kind in ("static-nopic-exe", "dynamic-nopic-exe")},
+    # Скрипт линкера отдаём как обычный входной файл: у статики и динамики они разные,
+    # а поле link-script в спеке одно на всех.
+    "pre-link-objects-fallback": {
+        "static-nopic-exe": ["static.ld", "crt0.o"],
+        "dynamic-pic-exe": ["dynamic.ld", "interp.o", "crt0-pic.o"],
+    },
+    "post-link-objects-fallback": {
+        "static-nopic-exe": ["libpurefs.a", "libm.a", "libpurec.a"],
+        "dynamic-pic-exe": ["libunwind.so.1", "libm.so.6", "libpurec.so.2"],
+    },
     "pre-link-args": {f: ["-z", "norelro", "--no-dependent-libraries"] for f in FLAVORS},
-    "late-link-args": {f: LIBS for f in FLAVORS},
-    "relocation-model": "static",
+    "relocation-model": "pic",
     "code-model": "small",
     "disable-redzone": True,
     "stack-probes": {"kind": "inline"},
@@ -40,9 +47,9 @@ spec = {
     "crt-static-respected": True,
     "dynamic-linking": False,
     "executables": True,
-    "position-independent-executables": False,
+    "position-independent-executables": True,
     "relro-level": "off",
     "panic-strategy": "unwind",
     "default-uwtable": True,
 }
-pathlib.Path(sys.argv[2]).write_text(json.dumps(spec, indent=2, ensure_ascii=False) + "\n")
+pathlib.Path(sys.argv[1]).write_text(json.dumps(spec, indent=2, ensure_ascii=False) + "\n")

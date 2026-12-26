@@ -16,6 +16,7 @@ all: std
 std:
 	$(ROOT_DIR)/mk/rust/fetch.sh
 	$(ROOT_DIR)/mk/rust/patch.sh
+	$(ROOT_DIR)/mk/cxx/build-unwind-so.sh
 	$(ROOT_DIR)/mk/rust/build-std.sh
 	python3 $(ROOT_DIR)/mk/rust/check_libc_layout.py $(HEADERS) \
 		$(wildcard $(ROOT_DIR)/rust/library/vendor/libc-*) $(SYSROOT)
@@ -24,3 +25,5 @@ test: std
 	@mkdir -p $(PROGRAM_DIR)
 	$(ROOT_DIR)/mk/rust/rustc-purec.sh --edition 2024 -O -C strip=debuginfo \
 		-o $(PROGRAM_DIR)/stdtest $(ROOT_DIR)/mk/rust/tests/stdtest.rs
+	$(ROOT_DIR)/mk/rust/rustc-purec.sh --edition 2024 -O -C strip=debuginfo -C target-feature=-crt-static \
+		-o $(PROGRAM_DIR)/stdtest-dyn $(ROOT_DIR)/mk/rust/tests/stdtest.rs

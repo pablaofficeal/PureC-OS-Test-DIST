@@ -927,13 +927,14 @@ diff --git a/library/unwind/src/lib.rs b/library/unwind/src/lib.rs
 index fb0acda..11f37eb 100644
 --- a/library/unwind/src/lib.rs
 +++ b/library/unwind/src/lib.rs
-@@ -236,6 +236,11 @@ cfg_select! {
+@@ -236,6 +236,12 @@ cfg_select! {
      }
  }
  
 +// LLVM libunwind из mk/cxx, лежит рядом с rlib-ами таргета.
++// Для динамики libunwind.so.1 подставляет спека таргета.
 +#[cfg(target_os = "purec")]
-+#[link(name = "unwind", kind = "static", modifiers = "-bundle")]
++#[link(name = "unwind", kind = "static", modifiers = "-bundle", cfg(target_feature = "crt-static"))]
 +unsafe extern "C" {}
 +
  #[cfg(target_os = "hurd")]

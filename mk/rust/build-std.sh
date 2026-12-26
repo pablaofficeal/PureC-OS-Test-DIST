@@ -15,7 +15,7 @@ LIBDIR="${SYSROOT}/lib/rustlib/${TARGET}/lib"
 
 mkdir -p "${BUILD}"
 SPEC="${BUILD}/${TARGET}.json"
-python3 "${ROOT}/mk/rust/gen_target.py" "${KERNEL}/linker-userspace-cxx.ld" "${SPEC}.new"
+python3 "${ROOT}/mk/rust/gen_target.py" "${SPEC}.new"
 # Не трогаем mtime зря, иначе cargo пересоберёт всё нахуй.
 cmp -s "${SPEC}.new" "${SPEC}" 2>/dev/null && rm "${SPEC}.new" || mv "${SPEC}.new" "${SPEC}"
 
@@ -51,5 +51,11 @@ for line in open(sys.argv[1]):
 PY
 cp "${BIN}/lib/crt0.o" "${BIN}/lib/libpurec.a" "${BIN}/lib/libpurefs.a" "${BIN}/lib/libm.a" \
    "${BIN}/cxx-stage/lib/libunwind.a" "${LIBDIR}/self-contained/"
+cp "${BIN}/lib/crt0-pic.o" "${BIN}/lib/libpurec.so.2" "${BIN}/lib/libm.so.6" "${BIN}/lib/libunwind.so.1" \
+   "${LIBDIR}/self-contained/"
+cp "${KERNEL}/linker-userspace-cxx.ld" "${LIBDIR}/self-contained/static.ld"
+cp "${KERNEL}/linker-userspace-pie-interp.ld" "${LIBDIR}/self-contained/dynamic.ld"
+printf '.section .interp,"a",@progbits\n.asciz "/lib/ld-purec.so.1"\n' \
+    | clang --target=x86_64-unknown-elf -c -x assembler - -o "${LIBDIR}/self-contained/interp.o"
 cp "${SPEC}" "${SYSROOT}/lib/rustlib/${TARGET}.json"
 echo "sysroot: ${SYSROOT}"
