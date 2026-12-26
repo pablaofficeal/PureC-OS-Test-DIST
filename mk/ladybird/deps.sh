@@ -4,7 +4,8 @@
 # deps.sh имя ...     собрать только названное
 source "$(dirname "${BASH_SOURCE[0]}")/../sysroot/port.sh"
 
-ALL=(zlib brotli png expat freetype icu harfbuzz fontconfig)
+ALL=(zlib brotli png expat freetype icu harfbuzz fontconfig
+     zstd jpeg webp dav1d avif opus sqlite simdutf fastfloat zmij wuffs nghttp2 psl)
 
 build_zlib() {
     make -C "${DIST}/mk/zlib" BIN_DIR="${PUREC_BIN_DIR}"
@@ -67,6 +68,91 @@ build_fontconfig() {
         82e73b26adad651b236e5f5d4b3074daf8ff0910188808496326bd3449e5261d
     meson_port fontconfig-2.17.1 --sysconfdir=/etc --localstatedir=/var -Ddoc=disabled -Dtests=disabled -Dtools=enabled \
         -Dcache-build=disabled -Dnls=disabled -Dxml-backend=expat -Ddefault-fonts-dirs=/usr/share/fonts
+}
+
+build_zstd() {
+    source_tar zstd-1.6.0 https://github.com/facebook/zstd/archive/v1.6.0.tar.gz \
+        289bb207935e5b4f241239f9832e665fa6b9636c3f87f479e125371e13842b8e
+    PORT_SUBDIR="${SOURCES}/zstd-1.6.0/build/cmake" cmake_port zstd-1.6.0 -DZSTD_BUILD_PROGRAMS=OFF -DZSTD_BUILD_STATIC=OFF -DZSTD_BUILD_TESTS=OFF
+}
+
+build_jpeg() {
+    source_tar libjpeg-turbo-3.2.1 https://github.com/libjpeg-turbo/libjpeg-turbo/archive/3.2.1.tar.gz \
+        6f5819c51649bce2571a23b1b0cd41eae2f57fc3f8908c7ec9e7047efb65ca13
+    cmake_port libjpeg-turbo-3.2.1 -DENABLE_STATIC=OFF -DWITH_TOOLS=OFF -DWITH_TESTS=OFF -DREQUIRE_SIMD=ON
+}
+
+build_webp() {
+    source_tar libwebp-1.6.0 https://github.com/webmproject/libwebp/archive/v1.6.0.tar.gz \
+        93a852c2b3efafee3723efd4636de855b46f9fe1efddd607e1f42f60fc8f2136
+    cmake_port libwebp-1.6.0 -DWEBP_BUILD_ANIM_UTILS=OFF -DWEBP_BUILD_CWEBP=OFF -DWEBP_BUILD_DWEBP=OFF -DWEBP_BUILD_GIF2WEBP=OFF \
+        -DWEBP_BUILD_IMG2WEBP=OFF -DWEBP_BUILD_VWEBP=OFF -DWEBP_BUILD_WEBPINFO=OFF -DWEBP_BUILD_WEBPMUX=OFF -DWEBP_BUILD_EXTRAS=OFF
+}
+
+build_dav1d() {
+    source_tar dav1d-1.5.4 https://github.com/videolan/dav1d/archive/1.5.4.tar.gz \
+        a1d5b63d2d38ec9bd03acf643caa51fa22edd1e89c5a109c4807717216bbec07
+    meson_port dav1d-1.5.4 -Denable_tools=false -Denable_tests=false
+}
+
+build_avif() {
+    source_tar libavif-1.4.2 https://github.com/AOMediaCodec/libavif/archive/v1.4.2.tar.gz \
+        2b645287340ba5a631d268b551dc2d72bd73ac33335962dd36dcdb6d8366921d
+    cmake_port libavif-1.4.2 -DAVIF_CODEC_DAV1D=SYSTEM -DAVIF_LIBYUV=OFF -DAVIF_BUILD_APPS=OFF -DAVIF_BUILD_TESTS=OFF
+}
+
+build_opus() {
+    source_tar opus-1.6.1 https://github.com/xiph/opus/archive/v1.6.1.tar.gz \
+        bf0b97ec7a65890b8db90ef94c4d6c18de12584c3085031953a10986f5917745
+    cmake_port opus-1.6.1 -DOPUS_BUILD_PROGRAMS=OFF -DOPUS_BUILD_TESTING=OFF -DOPUS_STACK_PROTECTOR=OFF -DOPUS_FORTIFY_SOURCE=OFF
+}
+
+build_sqlite() {
+    source_tar sqlite3-3.54.1 https://sqlite.org/2026/sqlite-autoconf-3540100.tar.gz \
+        926ef8d3eab93fbf6e06011901273eec076b25594a4e1cdadd50c987f4f6d64e
+    local src="${SOURCES}/sqlite3-3.54.1"
+    "${CROSS_CC}" -O2 -shared -Wl,-soname,libsqlite3.so.0 -DSQLITE_THREADSAFE=1 -DSQLITE_ENABLE_FTS5 -DSQLITE_ENABLE_COLUMN_METADATA \
+        -DSQLITE_OMIT_LOAD_EXTENSION -DSQLITE_OMIT_WAL "${src}/sqlite3.c" -o "${STAGE}/usr/lib/libsqlite3.so.0"
+    ln -sf libsqlite3.so.0 "${STAGE}/usr/lib/libsqlite3.so"
+    cp "${src}/sqlite3.h" "${src}/sqlite3ext.h" "${STAGE}/usr/include/"
+    printf 'prefix=/usr\n\nName: SQLite\nDescription: SQL database engine\nVersion: 3.54.1\nLibs: -L${prefix}/lib -lsqlite3\nCflags: -I${prefix}/include\n' \
+        > "${STAGE}/usr/lib/pkgconfig/sqlite3.pc"
+}
+
+build_simdutf() {
+    source_tar simdutf-9.5.0 https://github.com/simdutf/simdutf/archive/v9.5.0.tar.gz \
+        833a71de6224a3370e7116af1a2c2e666a6a9efe63c41198e6197f7e047674b3
+    cmake_port simdutf-9.5.0 -DSIMDUTF_TESTS=OFF -DSIMDUTF_TOOLS=OFF -DSIMDUTF_ICONV=OFF
+}
+
+build_fastfloat() {
+    source_tar fast-float-8.3.3 https://github.com/fastfloat/fast_float/archive/v8.3.3.tar.gz \
+        4dd695f051893c8218faf2ed9871fa4a4990aa6aee2d3190ed7bfa2e83092245
+    cmake_port fast-float-8.3.3
+}
+
+build_zmij() {
+    source_tar zmij-1.2 https://github.com/vitaut/zmij/archive/v1.2.tar.gz \
+        13e11c9309fab358d5b6f656050e4f3efa1d20ecf15958ae9055382d07b0268f
+    cmake_port zmij-1.2 -DZMIJ_TEST=OFF
+}
+
+build_wuffs() {
+    source_tar wuffs-0.3.5 https://github.com/google/wuffs-mirror-release-c/archive/refs/tags/v0.3.5.tar.gz \
+        bbf18c23f17f335ded7274e9fcfcf9b625226f1e6b3b2943992cf63033bbcda4
+    install -D -m 644 "${SOURCES}/wuffs-0.3.5/release/c/wuffs-v0.3.c" "${STAGE}/usr/include/wuffs/wuffs-v0.3.c"
+}
+
+build_nghttp2() {
+    source_tar nghttp2-1.71.0 https://github.com/nghttp2/nghttp2/archive/v1.71.0.tar.gz \
+        81c3702fdaee37145c875cb6d1288698e4f755558341fc85335d9750fb718f33
+    cmake_port nghttp2-1.71.0 -DENABLE_LIB_ONLY=ON -DBUILD_TESTING=OFF -DBUILD_STATIC_LIBS=OFF -DENABLE_DOC=OFF
+}
+
+build_psl() {
+    source_tar libpsl-0.23.3 https://github.com/rockdaboot/libpsl/releases/download/0.23.3/libpsl-0.23.3.tar.gz \
+        93941f85a1e7bd593fa94f299233cb5dfc91cd144fd9a78a6ceb75001c5b03be
+    meson_port libpsl-0.23.3 -Druntime=libicu -Dbuiltin=true -Dtests=false -Ddocs=false
 }
 
 for port in "${@:-${ALL[@]}}"; do
