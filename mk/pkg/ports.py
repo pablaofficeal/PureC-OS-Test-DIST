@@ -58,6 +58,29 @@ def sdl_version():
                          grab(base, r"SDL_PATCHLEVEL\s+(\d+)", "0"))
 
 
+def ffmpeg_version():
+    return grab("ffmpeg/RELEASE", r"^([0-9.]+)", "0")
+
+
+def zlib_version():
+    return grab("netsurf-libs/zlib/zlib.h", r'#define ZLIB_VERSION "([0-9.]+)', "0")
+
+
+def shared_libs(srcdir):
+    """Файлы и симлинки .so из srcdir в usr/lib: (files, links)."""
+    files, links = [], []
+    base = where(srcdir)
+    for name in sorted(os.listdir(base)) if os.path.isdir(base) else []:
+        full = os.path.join(base, name)
+        if ".so" not in name:
+            continue
+        if os.path.islink(full):
+            links.append(("usr/lib/" + name, os.readlink(full)))
+        else:
+            files.append(("usr/lib/" + name, "%s/%s" % (srcdir, name)))
+    return files, links
+
+
 def netsurf_version():
     major = grab("netsurf/desktop/version.c", r"netsurf_version_major = (\d+)", "3")
     minor = grab("netsurf/desktop/version.c", r"netsurf_version_minor = (\d+)", "12")
@@ -285,9 +308,26 @@ PORTS = [
      + header_tree("wolfssl/wolfssl", "usr/include/wolfssl")},
     {"name": "netsurf", "version": netsurf_version, "rel": 1, "desc": "NetSurf web browser", "backup": ["usr/local/share/netsurf/Choices"],
      "files": netsurf_files()},
-    {"name": "sdl2", "version": sdl_version, "rel": 1, "desc": "Simple DirectMedia Layer 2 (development files)",
-     "files": [("usr/lib/libSDL2.a", "bin/lib/libSDL2.a"), ("usr/lib/libSDL2_mixer.a", "bin/lib/libSDL2_mixer.a")]
-     + header_files("SDL/include", "usr/include/SDL2", r".*\.h$")},
+    {"name": "sdl2", "version": sdl_version, "rel": 1, "desc": "Simple DirectMedia Layer 2: shared and static libraries, headers",
+     "depend": ["libgui", "video-backend"],
+     "files": [("usr/lib/libSDL2.a", "bin/lib/libSDL2.a"), ("usr/lib/libSDL2_mixer.a", "bin/lib/libSDL2_mixer.a"),
+               ("usr/lib/libSDL2-2.0.so.0", "bin/sdl2-stage/usr/lib/libSDL2-2.0.so.0"),
+               ("usr/lib/pkgconfig/sdl2.pc", "src/libsdl2/sdl2.pc")]
+     + header_files("SDL/include", "usr/include/SDL2", r".*\.h$"),
+     "links": [("usr/lib/libSDL2.so", "libSDL2-2.0.so.0")]},
+    {"name": "zlib", "version": zlib_version, "rel": 1, "desc": "zlib compression library (shared)",
+     "files": [("usr/lib/libz.so.1", "bin/zlib-stage/usr/lib/libz.so.1"),
+               ("usr/include/zlib.h", "bin/zlib-stage/usr/include/zlib.h"),
+               ("usr/include/zconf.h", "bin/zlib-stage/usr/include/zconf.h")],
+     "links": [("usr/lib/libz.so", "libz.so.1")]},
+    {"name": "ffmpeg", "version": ffmpeg_version, "rel": 1,
+     "desc": "FFmpeg: ffmpeg, ffprobe, ffplay and the libav shared libraries",
+     "depend": ["zlib", "sdl2"],
+     "files": [("usr/bin/" + n, "bin/ffmpeg-stage/usr/bin/" + n) for n in ("ffmpeg", "ffprobe", "ffplay")]
+     + shared_libs("bin/ffmpeg-stage/usr/lib")[0]
+     + full_tree("bin/ffmpeg-stage/usr/include", "usr/include")
+     + full_tree("bin/ffmpeg-stage/usr/lib/pkgconfig", "usr/lib/pkgconfig"),
+     "links": shared_libs("bin/ffmpeg-stage/usr/lib")[1]},
     {"name": "chocolate-doom", "version": lambda: "3.1.0", "rel": 1, "desc": "Doom source port (SDL2)",
      "depend": [], "files": [("usr/bin/chocolate-doom", "bin/programs/chocolate-doom")]},
 ]
