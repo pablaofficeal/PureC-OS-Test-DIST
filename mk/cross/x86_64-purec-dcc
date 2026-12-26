@@ -1,17 +1,19 @@
 #!/usr/bin/env bash
-# Динамическая сборка на C: программы (PIE через ld-purec.so.1) и .so (с -shared).
+# Динамическая сборка на C и C++ (x86_64-purec-d++): программы (PIE через ld-purec.so.1) и .so (с -shared).
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 root="${PUREC_ROOT:-$(cd "${here}/../../.." && pwd)}"
 bin="${PUREC_BIN_DIR:-$(cd "${here}/../.." && pwd)/bin}"
-cc="${PUREC_CLANG:-clang}"
+cc="${PUREC_CLANG:-clang${PUREC_CXX:+++}}"
 base=(--target=x86_64-unknown-elf -D__purec__=1 -D__unix__ -m64 -mno-red-zone -fno-stack-protector
-      -fPIC -mcmodel=small -nostdinc -isystem "$("${cc}" --print-resource-dir)/include"
+      -fPIC -mcmodel=small -nostdinc)
+[[ -z "${PUREC_CXX:-}" ]] || base+=(-nostdinc++ -isystem "${bin}/cxx-stage-pic/include/c++/v1")
+base+=(-isystem "$("${cc}" --print-resource-dir)/include"
       -isystem "${root}/programs/PureC-OS-Core-Programs/libc/include/hosted")
 
 link=1 shared=0 args=()
 for arg in "$@"; do
     case "${arg}" in
-    -pthread|-lpthread|-ldl|-lrt|-lc|-lm) continue ;;
+    -pthread|-lpthread|-ldl|-lrt|-lc|-lm|-lc++|-lstdc++) continue ;;
     -shared) shared=1; continue ;;
     -c|-S|-E|-M|-MM) link=0 ;;
     esac
@@ -19,8 +21,10 @@ for arg in "$@"; do
 done
 [[ ${link} == 1 ]] || exec "${cc}" "${base[@]}" "${args[@]}"
 
-common=(-nostdlib -fuse-ld=lld -Wl,-Bdynamic -Wl,--hash-style=sysv -Wl,--eh-frame-hdr -Wl,-z,noexecstack -Wl,-z,norelro)
-libs=(-Wl,--as-needed "${bin}/lib/libm.so.6" -Wl,--no-as-needed "${bin}/lib/libpurec.so.2")
+common=(-nostdlib -fuse-ld=lld -Wl,--no-dependent-libraries -Wl,-Bdynamic -Wl,--hash-style=sysv -Wl,--eh-frame-hdr -Wl,-z,noexecstack -Wl,-z,norelro)
+libs=(-Wl,--as-needed "${bin}/lib/libm.so.6" "${bin}/lib/ld-purec.so.1" -Wl,--no-as-needed "${bin}/lib/libpurec.so.2"
+      -Wl,--exclude-libs=libgcc.a "$(x86_64-elf-gcc -print-libgcc-file-name)")
+[[ -z "${PUREC_CXX:-}" ]] || libs=("${bin}/lib/libc++.so.1" "${bin}/lib/libc++abi.so.1" "${bin}/lib/libunwind.so.1" "${libs[@]}")
 if [[ ${shared} == 1 ]]; then
     exec "${cc}" "${base[@]}" "${common[@]}" -Wl,-shared "${args[@]}" "${libs[@]}"
 fi

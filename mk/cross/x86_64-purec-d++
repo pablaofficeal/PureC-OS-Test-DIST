@@ -1,0 +1,2 @@
+#!/usr/bin/env bash
+PUREC_CXX=1 exec "$(dirname "${BASH_SOURCE[0]}")/x86_64-purec-dcc" "$@"
