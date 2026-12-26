@@ -22,3 +22,4 @@ __pycache__/
 /llvm/
 /rust/
 /ffmpeg/
+/ports-src/
