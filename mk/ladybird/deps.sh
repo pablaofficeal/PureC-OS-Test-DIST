@@ -5,7 +5,7 @@
 source "$(dirname "${BASH_SOURCE[0]}")/../sysroot/port.sh"
 
 ALL=(zlib brotli png expat freetype icu harfbuzz fontconfig
-     zstd jpeg webp dav1d avif opus sqlite simdutf fastfloat zmij wuffs nghttp2 psl)
+     zstd jpeg webp dav1d avif opus sqlite simdutf fastfloat zmij wuffs nghttp2 psl openssl curl)
 
 build_zlib() {
     make -C "${DIST}/mk/zlib" BIN_DIR="${PUREC_BIN_DIR}"
@@ -153,6 +153,27 @@ build_psl() {
     source_tar libpsl-0.23.3 https://github.com/rockdaboot/libpsl/releases/download/0.23.3/libpsl-0.23.3.tar.gz \
         93941f85a1e7bd593fa94f299233cb5dfc91cd144fd9a78a6ceb75001c5b03be
     meson_port libpsl-0.23.3 -Druntime=libicu -Dbuiltin=true -Dtests=false -Ddocs=false
+}
+
+build_openssl() {
+    source_tar openssl-3.6.5 https://github.com/openssl/openssl/archive/openssl-3.6.5.tar.gz \
+        f3091b7ccb41a11d877b7406b7afc9dd9c5003d299c6bb33cff882127bc06c91
+    local build="${WORK}/openssl-3.6.5"
+    mkdir -p "${build}"
+    [[ -f "${build}/Makefile" ]] || (cd "${build}" && PUREC_CROSS_CC="${CROSS_CC}" "${SOURCES}/openssl-3.6.5/Configure" \
+        purec-x86_64-shared --config="${DIST}/mk/ladybird/openssl-purec.conf" shared no-module no-dso no-async no-ktls \
+        no-tests no-docs no-apps no-uplink no-secure-memory --prefix=/usr --openssldir=/etc/ssl --libdir=lib)
+    make -C "${build}" -j "${JOBS}" build_libs
+    make -C "${build}" install_dev DESTDIR="${STAGE}"
+}
+
+build_curl() {
+    source_tar curl-8.24.0 https://github.com/curl/curl/archive/curl-8_24_0.tar.gz \
+        889729e3d720d3d50aecc11a7f28ad9a84d7eb32fa548e78f212640ac47f4932
+    cmake_port curl-8.24.0 -DBUILD_CURL_EXE=OFF -DBUILD_STATIC_LIBS=OFF -DBUILD_TESTING=OFF -DBUILD_LIBCURL_DOCS=OFF \
+        -DBUILD_MISC_DOCS=OFF -DENABLE_CURL_MANUAL=OFF -DCURL_USE_OPENSSL=ON -DUSE_NGHTTP2=ON -DCURL_BROTLI=ON -DCURL_ZSTD=ON \
+        -DCURL_USE_LIBPSL=ON -DCURL_USE_LIBSSH2=OFF -DUSE_LIBIDN2=OFF -DENABLE_THREADED_RESOLVER=ON -DCURL_DISABLE_LDAP=ON \
+        -DCURL_CA_BUNDLE=/etc/ssl/certs/ca-certificates.crt -DCURL_CA_PATH=none
 }
 
 for port in "${@:-${ALL[@]}}"; do
