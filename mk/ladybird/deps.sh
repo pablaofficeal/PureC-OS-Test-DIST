@@ -104,7 +104,7 @@ build_avif() {
 build_opus() {
     source_tar opus-1.6.1 https://github.com/xiph/opus/archive/v1.6.1.tar.gz \
         bf0b97ec7a65890b8db90ef94c4d6c18de12584c3085031953a10986f5917745
-    cmake_port opus-1.6.1 -DOPUS_BUILD_PROGRAMS=OFF -DOPUS_BUILD_TESTING=OFF -DOPUS_STACK_PROTECTOR=OFF -DOPUS_FORTIFY_SOURCE=OFF
+    cmake_port opus-1.6.1 -DOPUS_BUILD_PROGRAMS=OFF -DOPUS_BUILD_TESTING=OFF -DOPUS_STACK_PROTECTOR=OFF -DOPUS_FORTIFY_SOURCE=OFF -DOPUS_X86_MAY_HAVE_AVX2=OFF
 }
 
 build_sqlite() {
