@@ -13,7 +13,7 @@ base+=(-isystem "$("${cc}" --print-resource-dir)/include"
 link=1 shared=0 args=()
 for arg in "$@"; do
     case "${arg}" in
-    -pthread|-lpthread|-ldl|-lrt|-lc|-lm|-lc++|-lstdc++) continue ;;
+    -Wl,-rpath,|-pthread|-lpthread|-ldl|-lrt|-lc|-lm|-lc++|-lstdc++) continue ;;
     -shared) shared=1; continue ;;
     -c|-S|-E|-M|-MM) link=0 ;;
     esac
