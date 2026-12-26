@@ -1,0 +1,7 @@
+prefix=/usr
+
+Name: sdl2
+Description: Simple DirectMedia Layer
+Version: 2.33.0
+Libs: -L${prefix}/lib -lSDL2
+Cflags: -I${prefix}/include/SDL2 -D__PUREC__

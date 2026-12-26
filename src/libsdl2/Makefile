@@ -40,7 +40,7 @@ SDL_SOURCES := \
 	$(wildcard $(SDL_DIR)/src/stdlib/*.c) \
 	$(wildcard $(SDL_DIR)/src/libm/*.c) \
 	$(wildcard $(SDL_DIR)/src/thread/*.c) \
-	$(wildcard $(SDL_DIR)/src/thread/generic/*.c) \
+	$(wildcard $(SDL_DIR)/src/thread/pthread/*.c) \
 	$(wildcard $(SDL_DIR)/src/timer/*.c) \
 	$(wildcard $(SDL_DIR)/src/timer/purec/*.c) \
 	$(wildcard $(SDL_DIR)/src/video/*.c) \
