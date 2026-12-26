@@ -1,4 +1,4 @@
-// Проверка зависимостей Ladybird внутри PureC OS. deptest [файл.avif]
+// Проверка зависимостей Ladybird внутри PureC OS. deptest [файл.avif [адрес https]]
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
@@ -219,15 +219,16 @@ int main(int argc, char **argv)
     CURL *curl = curl_easy_init();
     std::string body;
     long code = 0, version = 0;
-    curl_easy_setopt(curl, CURLOPT_URL, "https://example.com/");
+    curl_easy_setopt(curl, CURLOPT_URL, argc > 2 ? argv[2] : "https://kernel.org/");
     curl_easy_setopt(curl, CURLOPT_ACCEPT_ENCODING, "");
     curl_easy_setopt(curl, CURLOPT_WRITEFUNCTION, append);
     curl_easy_setopt(curl, CURLOPT_WRITEDATA, &body);
     curl_easy_setopt(curl, CURLOPT_TIMEOUT, 20L);
+    curl_easy_setopt(curl, CURLOPT_FOLLOWLOCATION, 1L);
     CURLcode rc = curl_easy_perform(curl);
     curl_easy_getinfo(curl, CURLINFO_RESPONSE_CODE, &code);
     curl_easy_getinfo(curl, CURLINFO_HTTP_VERSION, &version);
-    check("https_http2", rc == CURLE_OK && code == 200 && version == CURL_HTTP_VERSION_2_0 && body.find("Example Domain") != body.npos,
+    check("https_http2", rc == CURLE_OK && code == 200 && version == CURL_HTTP_VERSION_2_0 && body.find("</html>") != body.npos,
           std::string(curl_easy_strerror(rc)) + " code=" + std::to_string(code) + " http=" + std::to_string(version));
     curl_easy_cleanup(curl);
     std::printf("%s\n", failed ? "FAILED" : "all passed");
