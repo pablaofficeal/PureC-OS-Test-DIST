@@ -8,11 +8,11 @@ done and works in the VM; "Partial" lists what is still missing.
 
 | Software | Version | License | Status |
 |---|---|---|---|
-| Lua | 5.4.8 | MIT | Partial: no `math` library |
+| Lua | 5.4.8 | MIT | Ported |
 | Vim | 9.2 (patch 1252) | Vim license | Ported (tiny feature set); screen lags behind fast typing |
-| MicroPython | ~1.30-preview | MIT | Partial: no floats |
+| MicroPython | ~1.30-preview | MIT | Ported |
 | TinyCC | 0.9.28rc | LGPL-2.1 | Ported; rebuilds itself inside the OS |
-| GNU Make | 4.4.1 | GPL-3.0-or-later | Partial: `-j1` only |
+| GNU Make | 4.4.1 | GPL-3.0-or-later | Ported |
 | NASM | 3.02 | BSD-2-Clause | Ported |
 | GNU binutils | 2.47 | GPL-3.0-or-later | Ported |
 | GCC | 16.2.0 | GPL-3.0-or-later with GCC Runtime Library Exception | Ported: C and C++ (on libc++); builds the kernel inside the OS |
@@ -37,7 +37,7 @@ done and works in the VM; "Partial" lists what is still missing.
 | Chocolate Doom | 3.1.1 | GPL-2.0 | Partial: no netplay |
 | Freedoom | 0.13.0 | BSD-3-Clause | Ported (data) |
 | doomgeneric | unspecified | GPL-2.0 | Partial: fallback driver, not shipped |
-| NetSurf | no release tag | GPL-2.0 | Partial: no JavaScript, not packaged |
+| NetSurf | no release tag | GPL-2.0 | Ported |
 | NetSurf libraries (libcss, libdom, libhubbub, libparserutils, libwapcaplet, libnsgif, libnsbmp, libnsutils, libnslog, libnsfb, libutf8proc) | pinned | MIT | Ported |
 | zlib | 1.3.1 | zlib | Ported |
 | libpng | 1.6.47 | libpng | Ported |
