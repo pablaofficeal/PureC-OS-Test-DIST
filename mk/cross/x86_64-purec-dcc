@@ -1,0 +1,29 @@
+#!/usr/bin/env bash
+# Динамическая сборка на C: программы (PIE через ld-purec.so.1) и .so (с -shared).
+here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+root="${PUREC_ROOT:-$(cd "${here}/../../.." && pwd)}"
+bin="${PUREC_BIN_DIR:-$(cd "${here}/../.." && pwd)/bin}"
+cc="${PUREC_CLANG:-clang}"
+base=(--target=x86_64-unknown-elf -D__purec__=1 -D__unix__ -m64 -mno-red-zone -fno-stack-protector
+      -fPIC -mcmodel=small -nostdinc -isystem "$("${cc}" --print-resource-dir)/include"
+      -isystem "${root}/programs/PureC-OS-Core-Programs/libc/include/hosted")
+
+link=1 shared=0 args=()
+for arg in "$@"; do
+    case "${arg}" in
+    -pthread|-lpthread|-ldl|-lrt|-lc) continue ;;
+    -shared) shared=1; continue ;;
+    -c|-S|-E|-M|-MM) link=0 ;;
+    esac
+    args+=("${arg}")
+done
+[[ ${link} == 1 ]] || exec "${cc}" "${base[@]}" "${args[@]}"
+
+common=(-nostdlib -fuse-ld=lld -Wl,-Bdynamic -Wl,--hash-style=sysv -Wl,--eh-frame-hdr -Wl,-z,noexecstack -Wl,-z,norelro
+        -L"${bin}/lib")
+libs=(-Wl,--as-needed -l:libm.so.6 -Wl,--no-as-needed -l:libpurec.so.2)
+if [[ ${shared} == 1 ]]; then
+    exec "${cc}" "${base[@]}" "${common[@]}" -Wl,-shared "${args[@]}" "${libs[@]}"
+fi
+exec "${cc}" "${base[@]}" "${common[@]}" -Wl,-pie -Wl,-dynamic-linker,/lib/ld-purec.so.1 \
+    -Wl,-T,"${root}/linker-userspace-pie-interp.ld" "${bin}/lib/crt0-pic.o" "${args[@]}" "${libs[@]}"
