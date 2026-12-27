@@ -15,6 +15,7 @@ for arg in "$@"; do
     case "${arg}" in
     -Wl,-rpath,|-pthread|-lpthread|-ldl|-lrt|-lc|-lm|-lc++|-lstdc++) continue ;;
     -shared) shared=1; continue ;;
+    -Wl,*,-lc) arg="${arg%,-lc}" ;;
     -c|-S|-E|-M|-MM) link=0 ;;
     esac
     args+=("${arg}")
