@@ -5,13 +5,13 @@
 source "$(dirname "${BASH_SOURCE[0]}")/../sysroot/port.sh"
 
 ALL=(zlib brotli png expat freetype icu harfbuzz fontconfig
-     zstd jpeg webp dav1d avif opus sqlite simdutf fastfloat zmij wuffs nghttp2 psl openssl curl skia)
+     zstd jpeg webp dav1d avif opus sqlite simdutf fastfloat zmij wuffs nghttp2 psl openssl nghttp3 ngtcp2 curl
+     ncurses libedit yuv vpx llvmlibc pdfjs skia)
 
 build_zlib() {
-    make -C "${DIST}/mk/zlib" BIN_DIR="${PUREC_BIN_DIR}"
-    cp -a "${PUREC_BIN_DIR}/zlib-stage/usr/." "${STAGE}/usr/"
-    printf 'prefix=/usr\n\nName: zlib\nDescription: zlib compression library\nVersion: 1.3.1\nLibs: -L${prefix}/lib -lz\nCflags: -I${prefix}/include\n' \
-        > "${STAGE}/usr/lib/pkgconfig/zlib.pc"
+    source_tar zlib-1.4 https://github.com/madler/zlib/archive/v1.4.tar.gz \
+        4331355048e286908260fdbeaa0b8cf75ceaf2907c75855a093a6487c7032aaa
+    cmake_port zlib-1.4 -DZLIB_BUILD_TESTING=OFF -DZLIB_BUILD_SHARED=ON -DZLIB_BUILD_STATIC=OFF
 }
 
 build_brotli() {
@@ -167,13 +167,88 @@ build_openssl() {
     make -C "${build}" install_dev DESTDIR="${STAGE}"
 }
 
+build_nghttp3() {
+    source_tar nghttp3-1.19.0 https://github.com/ngtcp2/nghttp3/releases/download/v1.19.0/nghttp3-1.19.0.tar.xz \
+        228e17f5cc3d4de7bfced9912bd09de30e7f45741cc47503cf88d3fa9209e155
+    cmake_port nghttp3-1.19.0 -DENABLE_LIB_ONLY=ON -DBUILD_TESTING=OFF -DENABLE_STATIC_LIB=OFF -DENABLE_SHARED_LIB=ON
+}
+
+build_ngtcp2() {
+    source_tar ngtcp2-1.26.0 https://github.com/ngtcp2/ngtcp2/releases/download/v1.26.0/ngtcp2-1.26.0.tar.xz \
+        7804aa0fa1c39942ba322a90805824c37231f7675b08d0c3cc4332858a7b085e
+    cmake_port ngtcp2-1.26.0 -DENABLE_LIB_ONLY=ON -DENABLE_OPENSSL=ON -DBUILD_TESTING=OFF -DENABLE_STATIC_LIB=OFF -DENABLE_SHARED_LIB=ON \
+        -DCMAKE_DISABLE_FIND_PACKAGE_Libev=ON -DCMAKE_DISABLE_FIND_PACKAGE_Libnghttp3=ON
+}
+
 build_curl() {
     source_tar curl-8.24.0 https://github.com/curl/curl/archive/curl-8_24_0.tar.gz \
         889729e3d720d3d50aecc11a7f28ad9a84d7eb32fa548e78f212640ac47f4932
     cmake_port curl-8.24.0 -DBUILD_CURL_EXE=OFF -DBUILD_STATIC_LIBS=OFF -DBUILD_TESTING=OFF -DBUILD_LIBCURL_DOCS=OFF \
-        -DBUILD_MISC_DOCS=OFF -DENABLE_CURL_MANUAL=OFF -DCURL_USE_OPENSSL=ON -DUSE_NGHTTP2=ON -DCURL_BROTLI=ON -DCURL_ZSTD=ON \
+        -DBUILD_MISC_DOCS=OFF -DENABLE_CURL_MANUAL=OFF -DCURL_USE_OPENSSL=ON -DUSE_NGHTTP2=ON -DUSE_NGTCP2=ON -DCURL_BROTLI=ON -DCURL_ZSTD=ON \
         -DCURL_USE_LIBPSL=ON -DCURL_USE_LIBSSH2=OFF -DUSE_LIBIDN2=OFF -DENABLE_THREADED_RESOLVER=ON -DCURL_DISABLE_LDAP=ON \
         -DCURL_CA_BUNDLE=/etc/ssl/cert.pem -DCURL_CA_PATH=none
+}
+
+build_ncurses() {
+    source_tar ncurses-6.5 https://invisible-mirror.net/archives/ncurses/ncurses-6.5.tar.gz \
+        136d91bc269a9a5785e5f9e980bc76ab57428f604ce3e5a5a90cebc767971cc6
+    # Описания наших терминалов вшиты в библиотеку, база terminfo в системе не нужна.
+    CFLAGS="-O2 -std=c17" autotools_port ncurses-6.5 --with-shared --without-normal --without-debug --without-cxx-binding --without-ada \
+        --without-manpages --without-progs --without-tack --without-tests --enable-widec --with-termlib=tinfo --disable-db-install \
+        --with-fallbacks=xterm-256color,xterm,linux,vt100 --with-default-terminfo-dir=/usr/share/terminfo --with-build-cc=clang \
+        --disable-rpath-hack --disable-pkg-ldflags --enable-pc-files --with-pkg-config-libdir=/usr/lib/pkgconfig --disable-stripping
+}
+
+build_libedit() {
+    source_tar libedit-20240808 https://thrysoee.dk/editline/libedit-20240808-3.1.tar.gz \
+        5f0573349d77c4a48967191cdd6634dd7aa5f6398c6a57fe037cc02696d6099f
+    LIBS=-ltinfo autotools_port libedit-20240808 --enable-shared --disable-static --disable-examples
+}
+
+build_yuv() {
+    source_git libyuv-1916 https://chromium.googlesource.com/libyuv/libyuv d98915a654d3564e4802a0004add46221c4e4348
+    cmake_port libyuv-1916 -DBUILD_TOOLS=OFF -DUNIT_TEST=OFF
+    printf 'include(CMakeFindDependencyMacro)\nfind_dependency(JPEG)\ninclude("${CMAKE_CURRENT_LIST_DIR}/libyuv-targets.cmake")\n' \
+        > "${STAGE}/usr/share/libyuv/libyuv-config.cmake"
+}
+
+build_vpx() {
+    source_tar libvpx-1.16.0 https://github.com/webmproject/libvpx/archive/v1.16.0.tar.gz \
+        7a479a3c66b9f5d5542a4c6a1b7d3768a983b1e5c14c60a9396edc9b649e015c
+    local build="${WORK}/libvpx-1.16.0"
+    mkdir -p "${build}"
+    [[ -f "${build}/config.mk" ]] || (cd "${build}" && CC="${CROSS_CC}" CXX="${CROSS_CXX}" LD="${CROSS_CC}" AR=llvm-ar STRIP=llvm-strip \
+        "${SOURCES}/libvpx-1.16.0/configure" --target=x86_64-linux-gcc --as=nasm --prefix=/usr --libdir=/usr/lib --enable-shared \
+        --disable-static --enable-pic --disable-examples --disable-tools --disable-docs --disable-unit-tests)
+    make -C "${build}" -j "${JOBS}"
+    make -C "${build}" install DESTDIR="${STAGE}"
+}
+
+# Из LLVM libc нужны только заголовки: математика там целиком в них.
+build_llvmlibc() {
+    source_git llvm-libc-e5416942 https://github.com/llvm/llvm-project.git e54169423e7ee5d8b41c2f1b6f7a59000c901ee0 libc
+    mkdir -p "${STAGE}/usr/include/llvm-libc"
+    (cd "${SOURCES}/llvm-libc-e5416942/libc" && find hdr include shared src/__support src/string/memory_utils -name '*.h' \
+        -exec cp --parents -t "${STAGE}/usr/include/llvm-libc" {} +)
+}
+
+build_pdfjs() {
+    local dir="${SOURCES}/pdfjs-6.5.438" out="${STAGE}/usr/share/pdfjs"
+    if [[ ! -f "${dir}/.purec-ready" ]]; then
+        local tmp
+        tmp="$(mktemp -d "${SOURCES}/.tmp.XXXXXX")"
+        curl -fsSL -o "${tmp}/.archive.zip" https://github.com/mozilla/pdf.js/releases/download/v6.5.438/pdfjs-6.5.438-dist.zip
+        echo "fcbe9ba21d9911843e3502adc178a7f549a524a4055f887bedc942e5490c6ba1  ${tmp}/.archive.zip" | sha256sum -c --quiet
+        unzip -q "${tmp}/.archive.zip" -d "${tmp}"
+        patch -d "${tmp}" -p1 --no-backup-if-mismatch < "${DIST}/mk/ladybird/patches/pdfjs-6.5.438.patch"
+        touch "${tmp}/.purec-ready"
+        mv -T "${tmp}" "${dir}"
+    fi
+    mkdir -p "${out}/build" "${out}/web/locale"
+    cp "${dir}"/build/*.mjs "${out}/build/"
+    cp -r "${dir}"/web/{viewer.html,viewer.mjs,viewer.css,images,wasm} "${out}/web/"
+    cp -r "${dir}/web/locale/en-US" "${out}/web/locale/"
+    printf '{"en-us":"en-US/viewer.ftl"}' > "${out}/web/locale/locale.json"
 }
 
 build_skia() {
@@ -196,6 +271,12 @@ build_skia() {
         skia_use_libpng_decode=false skia_use_libpng_encode=false skia_use_no_png_encode=true
         skia_use_libwebp_decode=false skia_use_libwebp_encode=false skia_use_no_webp_encode=true"
     ninja -C "${build}" -j "${JOBS}" :skia :modules
+    install -m 755 "${build}"/lib{skia,skshaper,skparagraph,skunicode_core,skunicode_icu,bentleyottmann}.so "${lib}/"
+    rm -rf "${inc:?}/skia"
+    mkdir -p "${inc}/skia"
+    (cd "${SOURCES}/skia-148" && find include modules src -name '*.h' -exec cp --parents -t "${inc}/skia" {} +)
+    cp -r "${inc}/skia/include/." "${inc}/skia/"
+    install -D -m 644 "${DIST}/mk/ladybird/skia-config.cmake" "${STAGE}/usr/share/unofficial-skia/unofficial-skia-config.cmake"
 }
 
 for port in "${@:-${ALL[@]}}"; do

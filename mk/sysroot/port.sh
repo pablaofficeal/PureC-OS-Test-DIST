@@ -27,6 +27,23 @@ source_tar() {
     rm -r "${tmp}"
 }
 
+# source_git имя-версия url коммит [папка ...]: когда архив каждый раз с новой суммой или нужна только часть репозитория
+source_git() {
+    local name="$1" url="$2" commit="$3" dir="${SOURCES}/$1" patch="${DIST}/mk/ladybird/patches/$1.patch"
+    shift 3
+    [[ -f "${dir}/.purec-ready" ]] && return
+    local tmp
+    tmp="$(mktemp -d "${SOURCES}/.tmp.XXXXXX")"
+    git init -q "${tmp}"
+    [[ $# == 0 ]] || git -C "${tmp}" sparse-checkout set "$@"
+    git -C "${tmp}" remote add origin "${url}"
+    git -C "${tmp}" fetch -q --depth 1 --filter=blob:none origin "${commit}"
+    git -C "${tmp}" checkout -q "${commit}"
+    [[ ! -f "${patch}" ]] || patch -d "${tmp}" -p1 --no-backup-if-mismatch < "${patch}"
+    touch "${tmp}/.purec-ready"
+    mv -T "${tmp}" "${dir}"
+}
+
 cmake_port() {
     local name="$1"
     shift
@@ -34,6 +51,21 @@ cmake_port() {
         -DCMAKE_TOOLCHAIN_FILE="${DIST}/mk/sysroot/toolchain-dyn.cmake" "$@"
     cmake --build "${WORK}/${name}" -j "${JOBS}"
     DESTDIR="${STAGE}" cmake --install "${WORK}/${name}"
+}
+
+# autotools_port имя [параметры configure]: для libtool мы linux, правила сборки .so те же
+autotools_port() {
+    local name="$1" build="${WORK}/$1"
+    shift
+    mkdir -p "${build}"
+    [[ -f "${build}/Makefile" ]] || (cd "${build}" && CC="${CROSS_CC}" CXX="${CROSS_CXX}" AR=llvm-ar RANLIB=llvm-ranlib \
+        STRIP=llvm-strip NM=llvm-nm CPPFLAGS="-isystem ${STAGE}/usr/include" \
+        LDFLAGS="-L${STAGE}/usr/lib -Wl,-rpath-link,${STAGE}/usr/lib" PKG_CONFIG_LIBDIR="${STAGE}/usr/lib/pkgconfig" \
+        "${SOURCES}/${name}/configure" --build=x86_64-pc-linux-gnu --host=x86_64-purec-linux-gnu \
+        --prefix=/usr --libdir=/usr/lib "$@")
+    make -C "${build}" -j "${JOBS}"
+    make -C "${build}" install DESTDIR="${STAGE}"
+    find "${STAGE}/usr/lib" -name '*.la' -delete
 }
 
 meson_port() {
