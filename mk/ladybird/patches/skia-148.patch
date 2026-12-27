@@ -1,0 +1,497 @@
+diff --git a/modules/bentleyottmann/BUILD.gn b/modules/bentleyottmann/BUILD.gn
+index 86ba8f9d3d..8e5ad3ab99 100644
+--- a/modules/bentleyottmann/BUILD.gn
++++ b/modules/bentleyottmann/BUILD.gn
+@@ -31,4 +31,9 @@ if (skia_enable_bentleyottmann) {
+       ]
+     }
+   }
++} else {
++  group("bentleyottmann") {
++  }
++  group("tests") {
++  }
+ }
+diff --git a/include/gpu/graphite/Recorder.h b/include/gpu/graphite/Recorder.h
+index ca03913a63..e26bac0ed4 100644
+--- a/include/gpu/graphite/Recorder.h
++++ b/include/gpu/graphite/Recorder.h
+@@ -12,6 +12,7 @@
+ #include "include/core/SkRecorder.h"
+ #include "include/core/SkRefCnt.h"
+ #include "include/core/SkSurface.h"
++#include "include/gpu/graphite/ImageProvider.h"
+ #include "include/gpu/graphite/GraphiteTypes.h"
+ #include "include/gpu/graphite/Recording.h"
+ #include "include/private/base/SingleOwner.h"
+diff --git a/BUILD.gn b/BUILD.gn
+index 0c14a659a2..a5bf3bf31e 100644
+--- a/BUILD.gn
++++ b/BUILD.gn
+@@ -908,6 +908,7 @@ optional("gpu_shared") {
+   }
+ 
+   if (skia_use_vulkan) {
++    public_deps += [ "//third_party/externals/vulkan-headers:vulkan_headers" ]
+     public_defines += [ "SK_VULKAN" ]
+     sources += skia_shared_vk_sources
+     configs += [ ":use_skia_vulkan_headers" ]
+diff --git a/include/private/gpu/vk/SkiaVulkan.h b/include/private/gpu/vk/SkiaVulkan.h
+index aa7329fa9e..6910d12c97 100644
+--- a/include/private/gpu/vk/SkiaVulkan.h
++++ b/include/private/gpu/vk/SkiaVulkan.h
+@@ -12,6 +12,10 @@
+ 
+ // IWYU pragma: begin_exports
+ 
++#ifdef SK_USE_INTERNAL_VULKAN_HEADERS
++# undef SK_USE_INTERNAL_VULKAN_HEADERS
++#endif
++
+ #if defined(SK_USE_INTERNAL_VULKAN_HEADERS) && !defined(SK_BUILD_FOR_GOOGLE3)
+ #include "include/third_party/vulkan/vulkan/vulkan_core.h"
+ #else
+diff --git a/src/gpu/vk/vulkanmemoryallocator/VulkanMemoryAllocatorWrapper.h b/src/gpu/vk/vulkanmemoryallocator/VulkanMemoryAllocatorWrapper.h
+index bfcb8950a6..f82e7b5d03 100644
+--- a/src/gpu/vk/vulkanmemoryallocator/VulkanMemoryAllocatorWrapper.h
++++ b/src/gpu/vk/vulkanmemoryallocator/VulkanMemoryAllocatorWrapper.h
+@@ -45,7 +45,11 @@
+ #pragma clang diagnostic ignored "-Wc++98-compat-extra-semi"
+ #endif
+ 
++#ifdef _WIN32
++#include "vma/vk_mem_alloc.h"  // NO_G3_REWRITE
++#else
+ #include "vk_mem_alloc.h"  // NO_G3_REWRITE
++#endif
+ 
+ #if defined(__clang__)
+ #pragma clang diagnostic pop
+diff --git a/src/pdf/SkPDFSubsetFont.cpp b/src/pdf/SkPDFSubsetFont.cpp
+index a8aa48a92b..69bfa17827 100644
+--- a/src/pdf/SkPDFSubsetFont.cpp
++++ b/src/pdf/SkPDFSubsetFont.cpp
+@@ -199,6 +199,7 @@ bool SkPDFCanSubsetTableBasedFonts() {
+ 
+ #else
+ 
++#include "include/core/SkData.h"
+ sk_sp<SkData> SkPDFSubsetFont(const SkTypeface&, const SkPDFGlyphUse&) {
+     return nullptr;
+ }
+diff --git a/modules/skparagraph/BUILD.gn b/modules/skparagraph/BUILD.gn
+index e4b94d06e2..6c31b04b5b 100644
+--- a/modules/skparagraph/BUILD.gn
++++ b/modules/skparagraph/BUILD.gn
+@@ -20,6 +20,9 @@ if (skia_enable_skparagraph && skia_enable_skshaper && skia_enable_skunicode &&
+       "include",
+       "utils",
+     ]
++    if (is_component_build) {
++      defines += [ "SKPARAGRAPH_DLL" ]
++    }
+   }
+ 
+   skia_component("skparagraph") {
+@@ -27,6 +30,7 @@ if (skia_enable_skparagraph && skia_enable_skshaper && skia_enable_skunicode &&
+     public_configs = [ ":public_config" ]
+     public = skparagraph_core_public
+     sources = skparagraph_core_sources
++    defines = [ "SKPARAGRAPH_IMPLEMENTATION=1" ]
+     public_deps = [
+       "../..:skia",
+       "../skunicode",
+diff --git a/modules/skparagraph/include/FontCollection.h b/modules/skparagraph/include/FontCollection.h
+index ce297c224f..5707d4a4cd 100644
+--- a/modules/skparagraph/include/FontCollection.h
++++ b/modules/skparagraph/include/FontCollection.h
+@@ -8,6 +8,7 @@
+ #include "include/core/SkFontMgr.h"
+ #include "include/core/SkRefCnt.h"
+ #include "include/core/SkSpan.h"
++#include "modules/skparagraph/include/skparagraph_export.h"
+ #include "modules/skparagraph/include/FontArguments.h"
+ #include "modules/skparagraph/include/ParagraphCache.h"
+ #include "modules/skparagraph/include/TextStyle.h"
+@@ -17,7 +18,7 @@ namespace textlayout {
+ 
+ class TextStyle;
+ class Paragraph;
+-class FontCollection : public SkRefCnt {
++class SKPARAGRAPH_API FontCollection : public SkRefCnt {
+ public:
+     FontCollection();
+     ~FontCollection() override;
+diff --git a/modules/skparagraph/include/ParagraphBuilder.h b/modules/skparagraph/include/ParagraphBuilder.h
+index 983dfc27d3..cb1907781b 100644
+--- a/modules/skparagraph/include/ParagraphBuilder.h
++++ b/modules/skparagraph/include/ParagraphBuilder.h
+@@ -7,6 +7,7 @@
+ #include <string>
+ #include <tuple>
+ #include <vector>
++#include "modules/skparagraph/include/skparagraph_export.h"
+ #include "modules/skparagraph/include/FontCollection.h"
+ #include "modules/skparagraph/include/Paragraph.h"
+ #include "modules/skparagraph/include/ParagraphStyle.h"
+@@ -16,7 +17,7 @@
+ namespace skia {
+ namespace textlayout {
+ 
+-class ParagraphBuilder {
++class SKPARAGRAPH_API ParagraphBuilder {
+ protected:
+     ParagraphBuilder() {}
+ 
+diff --git a/modules/skparagraph/include/ParagraphStyle.h b/modules/skparagraph/include/ParagraphStyle.h
+index 0c969729b6..932ed33965 100644
+--- a/modules/skparagraph/include/ParagraphStyle.h
++++ b/modules/skparagraph/include/ParagraphStyle.h
+@@ -5,6 +5,7 @@
+ #include "include/core/SkFontStyle.h"
+ #include "include/core/SkScalar.h"
+ #include "include/core/SkString.h"
++#include "modules/skparagraph/include/skparagraph_export.h"
+ #include "modules/skparagraph/include/DartTypes.h"
+ #include "modules/skparagraph/include/TextStyle.h"
+ 
+@@ -75,7 +76,7 @@ private:
+     bool fHalfLeading;
+ };
+ 
+-struct ParagraphStyle {
++struct SKPARAGRAPH_API ParagraphStyle {
+     ParagraphStyle();
+ 
+     bool operator==(const ParagraphStyle& rhs) const {
+diff --git a/modules/skparagraph/include/TextStyle.h b/modules/skparagraph/include/TextStyle.h
+index 9a65834b8e..abc44b4c7f 100644
+--- a/modules/skparagraph/include/TextStyle.h
++++ b/modules/skparagraph/include/TextStyle.h
+@@ -10,6 +10,7 @@
+ #include "include/core/SkFontStyle.h"
+ #include "include/core/SkPaint.h"
+ #include "include/core/SkScalar.h"
++#include "modules/skparagraph/include/skparagraph_export.h"
+ #include "modules/skparagraph/include/DartTypes.h"
+ #include "modules/skparagraph/include/FontArguments.h"
+ #include "modules/skparagraph/include/ParagraphPainter.h"
+@@ -148,9 +149,9 @@ struct PlaceholderStyle {
+     SkScalar fBaselineOffset = 0;
+ };
+ 
+-class TextStyle {
++class SKPARAGRAPH_API TextStyle {
+ public:
+-    TextStyle() = default;
++    TextStyle();
+     TextStyle(const TextStyle& other) = default;
+     TextStyle& operator=(const TextStyle& other) = default;
+ 
+@@ -297,8 +298,6 @@ public:
+     SkFontHinting getFontHinting() const { return fHinting; }
+ 
+ private:
+-    static const std::vector<SkString>* kDefaultFontFamilies;
+-
+     Decoration fDecoration = {
+             TextDecoration::kNoDecoration,
+             // TODO: switch back to kGaps when (if) switching flutter to skparagraph
+@@ -311,7 +310,7 @@ private:
+ 
+     SkFontStyle fFontStyle;
+ 
+-    std::vector<SkString> fFontFamilies = *kDefaultFontFamilies;
++    std::vector<SkString> fFontFamilies;
+ 
+     SkScalar fFontSize = 14.0;
+     SkFont::Edging fEdging = SkFont::Edging::kAntiAlias;
+diff --git a/modules/skparagraph/include/skparagraph_export.h b/modules/skparagraph/include/skparagraph_export.h
+new file mode 100644
+index 0000000000..a19b83df57
+--- /dev/null
++++ b/modules/skparagraph/include/skparagraph_export.h
+@@ -0,0 +1,21 @@
++#pragma once
++
++#if !defined(SKPARAGRAPH_IMPLEMENTATION)
++    #define SKPARAGRAPH_IMPLEMENTATION 0
++#endif
++
++#if !defined(SKPARAGRAPH_API)
++    #if defined(SKPARAGRAPH_DLL)
++        #if defined(_MSC_VER)
++            #if SKPARAGRAPH_IMPLEMENTATION
++                #define SKPARAGRAPH_API __declspec(dllexport)
++            #else
++                #define SKPARAGRAPH_API __declspec(dllimport)
++            #endif
++        #else
++            #define SKPARAGRAPH_API __attribute__((visibility("default")))
++        #endif
++    #else
++        #define SKPARAGRAPH_API
++    #endif
++#endif
+diff --git a/modules/skparagraph/src/TextStyle.cpp b/modules/skparagraph/src/TextStyle.cpp
+index de2dee3116..8787df30b3 100644
+--- a/modules/skparagraph/src/TextStyle.cpp
++++ b/modules/skparagraph/src/TextStyle.cpp
+@@ -6,9 +6,13 @@
+ namespace skia {
+ namespace textlayout {
+ 
+-const std::vector<SkString>* TextStyle::kDefaultFontFamilies =
++static const std::vector<SkString>* kDefaultFontFamilies =
+         new std::vector<SkString>{SkString(DEFAULT_FONT_FAMILY)};
+ 
++TextStyle::TextStyle() : fFontFamilies(*kDefaultFontFamilies)
++{
++}
++
+ TextStyle TextStyle::cloneForPlaceholder() {
+     TextStyle result;
+     result.fColor = fColor;
+diff --git a/modules/skparagraph/utils/TestFontCollection.cpp b/modules/skparagraph/utils/TestFontCollection.cpp
+index 7340c6bcaa..f04f496d43 100644
+--- a/modules/skparagraph/utils/TestFontCollection.cpp
++++ b/modules/skparagraph/utils/TestFontCollection.cpp
+@@ -57,6 +57,8 @@ bool TestFontCollection::addFontFromFile(const std::string& path, const std::str
+     if (!file) {
+         return false;
+     }
++
++#if 0
+ #if defined(SK_TYPEFACE_FACTORY_FREETYPE)
+     sk_sp<SkTypeface> face =
+             SkTypeface_FreeType::MakeFromStream(std::move(file), SkFontArguments());
+@@ -72,6 +74,7 @@ bool TestFontCollection::addFontFromFile(const std::string& path, const std::str
+     } else {
+         fFontProvider->registerTypeface(std::move(face), SkString(familyName.c_str()));
+     }
++#endif
+ 
+     return true;
+ }
+diff --git a/BUILD.gn b/BUILD.gn
+index a5bf3bf31e..11eb26aa93 100644
+--- a/BUILD.gn
++++ b/BUILD.gn
+@@ -993,7 +993,9 @@ optional("gpu") {
+         "src/gpu/ganesh/gl/glx/GrGLMakeGLXInterface.cpp",
+         "src/gpu/ganesh/gl/glx/GrGLMakeNativeInterface_glx.cpp",
+       ]
+-      libs += [ "GL" ]
++      deps += [
++        "//third_party/gl"
++      ]
+     } else if (is_mac) {
+       sources += [ "src/gpu/ganesh/gl/mac/GrGLMakeNativeInterface_mac.cpp" ]
+     } else if (is_ios) {
+diff --git a/gn/toolchain/BUILD.gn b/gn/toolchain/BUILD.gn
+index 4357b64d19..b71d062b82 100644
+--- a/gn/toolchain/BUILD.gn
++++ b/gn/toolchain/BUILD.gn
+@@ -312,7 +312,7 @@ template("gcc_like_toolchain") {
+         rspfile = "{{output}}.rsp"
+         rspfile_content = "{{inputs}}"
+         rm_py = rebase_path("../rm.py")
+-        command = "$shell python3 \"$rm_py\" \"{{output}}\" && $ar rcs {{output}} @$rspfile"
++        command = "$shell python3 \"$rm_py\" \"{{output}}\" && $ar rcs {{output}} `cat $rspfile`"
+       }
+ 
+       outputs =
+diff --git a/src/base/SkAutoLocaleSetter.h b/src/base/SkAutoLocaleSetter.h
+index 90bcbb32bc..68a0f8a9e3 100644
+--- a/src/base/SkAutoLocaleSetter.h
++++ b/src/base/SkAutoLocaleSetter.h
+@@ -27,7 +27,7 @@
+ #define HAVE_XLOCALE 0
+ #endif
+ 
+-#if defined(SK_BUILD_FOR_ANDROID) || defined(__UCLIBC__) || defined(_NEWLIB_VERSION)
++#if defined(SK_BUILD_FOR_ANDROID) || defined(__UCLIBC__) || defined(_NEWLIB_VERSION) || defined(__NetBSD__)
+ #define HAVE_LOCALE_T 0
+ #else
+ #define HAVE_LOCALE_T 1
+diff --git a/src/ports/SkMemory_malloc.cpp b/src/ports/SkMemory_malloc.cpp
+index d784af53ef..8bb21406dd 100644
+--- a/src/ports/SkMemory_malloc.cpp
++++ b/src/ports/SkMemory_malloc.cpp
+@@ -15,7 +15,7 @@
+ 
+ #if defined(SK_BUILD_FOR_MAC) || defined(SK_BUILD_FOR_IOS)
+ #include <malloc/malloc.h>
+-#elif defined(SK_BUILD_FOR_ANDROID) || defined(SK_BUILD_FOR_UNIX)
++#elif defined(SK_BUILD_FOR_ANDROID) || defined(SK_BUILD_FOR_UNIX) && !defined(__OpenBSD__) && !defined(__NetBSD__)
+ #include <malloc.h>
+ #elif defined(SK_BUILD_FOR_WIN)
+ #include <malloc.h>
+@@ -126,7 +126,7 @@ size_t sk_malloc_size(void* addr, size_t size) {
+     #elif defined(SK_BUILD_FOR_ANDROID) && __ANDROID_API__ >= 17
+         completeSize = malloc_usable_size(addr);
+         SkASSERT(completeSize >= size);
+-    #elif defined(SK_BUILD_FOR_UNIX)
++    #elif defined(SK_BUILD_FOR_UNIX) && !defined(__OpenBSD__) && !defined(__NetBSD__)
+         completeSize = malloc_usable_size(addr);
+         SkASSERT(completeSize >= size);
+     #elif defined(SK_BUILD_FOR_WIN)
+diff --git a/src/ports/SkOSFile_posix.cpp b/src/ports/SkOSFile_posix.cpp
+index 1be1330790..8af0a6d6a7 100644
+--- a/src/ports/SkOSFile_posix.cpp
++++ b/src/ports/SkOSFile_posix.cpp
+@@ -25,7 +25,7 @@
+ #endif
+ 
+ void sk_fsync(FILE* f) {
+-#if !defined(SK_BUILD_FOR_ANDROID) && !defined(__UCLIBC__) && !defined(_NEWLIB_VERSION)
++#if !defined(SK_BUILD_FOR_ANDROID) && !defined(__UCLIBC__) && !defined(_NEWLIB_VERSION) && !defined(__OpenBSD__)
+     int fd = fileno(f);
+     fsync(fd);
+ #endif
+diff --git a/BUILD.gn b/BUILD.gn
+index 11eb26aa93..051b1da05e 100644
+--- a/BUILD.gn
++++ b/BUILD.gn
+@@ -2009,7 +2009,9 @@ skia_component("skia") {
+     if (is_ios) {
+       sources += [ "src/ports/SkOSFile_ios.h" ]
+     }
+-    libs += [ "dl" ]
++    if (skia_vcpkg_has_lib_dl) {
++      libs += [ "dl" ]
++    }
+   }
+ 
+   if (is_android) {
+diff --git a/gn/skia.gni b/gn/skia.gni
+index 442a4b4ba7..cd92ea657a 100644
+--- a/gn/skia.gni
++++ b/gn/skia.gni
+@@ -113,6 +113,8 @@ declare_args() {
+ 
+   skia_build_rust_targets = false
+ 
++  skia_vcpkg_has_lib_dl = true
++
+   # PartitionAlloc is Chrome's memory allocator.
+   #
+   # This is useful to:
+diff --git a/BUILD.gn b/BUILD.gn
+index 051b1da05e..9ed770cd94 100644
+--- a/BUILD.gn
++++ b/BUILD.gn
+@@ -1903,6 +1903,7 @@ skia_component("skia") {
+     ":gpu",
+     ":graphite",
+     ":jpeg_encode",
++    ":pathops",
+     ":pdf",
+     ":pdf_jpeg_helpers",
+     ":png_decode_libpng",
+diff --git a/include/core/SkString.h b/include/core/SkString.h
+index fa6ace7395..9773330af3 100644
+--- a/include/core/SkString.h
++++ b/include/core/SkString.h
+@@ -33,8 +33,8 @@ static inline bool SkStrStartsWith(const char string[], char prefixChar) {
+     return (prefixChar == *string);
+ }
+ 
+-bool SkStrEndsWith(const char string[], const char suffixStr[]);
+-bool SkStrEndsWith(const char string[], char suffixChar);
++SK_API bool SkStrEndsWith(const char string[], const char suffixStr[]);
++SK_API bool SkStrEndsWith(const char string[], char suffixChar);
+ 
+ int SkStrStartsWithOneOf(const char string[], const char prefixes[]);
+ 
+diff --git a/BUILD.gn b/BUILD.gn
+index 9ed770cd94..5abbd2a7e3 100644
+--- a/BUILD.gn
++++ b/BUILD.gn
+@@ -15,7 +15,6 @@ if (defined(skia_settings)) {
+ }
+ 
+ import("gn/ios.gni")
+-import("third_party/dawn/args.gni")
+ 
+ # Skia public API, generally provided by :skia.
+ config("skia_public") {
+diff --git a/tools/window/BUILD.gn b/tools/window/BUILD.gn
+index 917715dd05..1a96a0a646 100644
+--- a/tools/window/BUILD.gn
++++ b/tools/window/BUILD.gn
+@@ -4,7 +4,6 @@
+ # found in the LICENSE file.
+ 
+ import("../../gn/skia.gni")
+-import("../../third_party/dawn/args.gni")
+ 
+ config("public_config") {
+   defines = []
+diff --git a/modules/skcms/BUILD.gn b/modules/skcms/BUILD.gn
+index 5d037a94c9..0ef92c4762 100644
+--- a/modules/skcms/BUILD.gn
++++ b/modules/skcms/BUILD.gn
+@@ -85,12 +85,22 @@ static_library("skcms") {
+   if (!is_win || is_clang) {
+     cflags += [ "-std=c11" ]
+   }
++
++  defines = []
+   if (target_cpu != "x64" || target_os == "android") {
+-    defines = [
++    defines += [
+       "SKCMS_DISABLE_HSW",
+       "SKCMS_DISABLE_SKX",
+     ]
+   }
++
++  if (is_component_build) {
++    defines += [
++      "SKCMS_DLL",
++      "SKCMS_IMPLEMENTATION=1",
++    ]
++  }
++
+   public = skcms_public_headers
+   sources = skcms_public + skcms_TransformBaseline
+   deps = [
+diff --git a/include/gpu/ganesh/d3d/GrD3DTypes.h b/include/gpu/ganesh/d3d/GrD3DTypes.h
+index 3e6fbcd719..2759109113 100644
+--- a/include/gpu/ganesh/d3d/GrD3DTypes.h
++++ b/include/gpu/ganesh/d3d/GrD3DTypes.h
+@@ -216,7 +216,7 @@ struct GrD3DTextureResourceInfo {
+             , fSampleQualityPattern(info.fSampleQualityPattern)
+             , fProtected(info.fProtected) {}
+ 
+-#if defined(GPU_TEST_UTILS)
++#if 1
+     bool operator==(const GrD3DTextureResourceInfo& that) const {
+         return fResource == that.fResource && fResourceState == that.fResourceState &&
+                fFormat == that.fFormat && fSampleCount == that.fSampleCount &&
+diff --git a/include/private/gpu/ganesh/GrD3DTypesMinimal.h b/include/private/gpu/ganesh/GrD3DTypesMinimal.h
+index 84db9c1567..2bf9c2755d 100644
+--- a/include/private/gpu/ganesh/GrD3DTypesMinimal.h
++++ b/include/private/gpu/ganesh/GrD3DTypesMinimal.h
+@@ -48,7 +48,7 @@ struct GrD3DBackendSurfaceInfo {
+     GrD3DTextureResourceInfo snapTextureResourceInfo() const;
+ 
+     bool isProtected() const;
+-#if defined(GPU_TEST_UTILS)
++#if 1
+     bool operator==(const GrD3DBackendSurfaceInfo& that) const;
+ #endif
+ 
+diff --git a/src/gpu/ganesh/d3d/GrD3DTypesMinimal.cpp b/src/gpu/ganesh/d3d/GrD3DTypesMinimal.cpp
+index a8388a80fd..f2ed2fa886 100644
+--- a/src/gpu/ganesh/d3d/GrD3DTypesMinimal.cpp
++++ b/src/gpu/ganesh/d3d/GrD3DTypesMinimal.cpp
+@@ -54,7 +54,7 @@ bool GrD3DBackendSurfaceInfo::isProtected() const {
+     return fTextureResourceInfo->fProtected == GrProtected::kYes;
+ }
+ 
+-#if defined(GPU_TEST_UTILS)
++#if 1
+ bool GrD3DBackendSurfaceInfo::operator==(const GrD3DBackendSurfaceInfo& that) const {
+     GrD3DTextureResourceInfo cpyInfoThis = *fTextureResourceInfo;
+     GrD3DTextureResourceInfo cpyInfoThat = *that.fTextureResourceInfo;

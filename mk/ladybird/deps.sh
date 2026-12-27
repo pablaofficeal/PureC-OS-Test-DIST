@@ -5,7 +5,7 @@
 source "$(dirname "${BASH_SOURCE[0]}")/../sysroot/port.sh"
 
 ALL=(zlib brotli png expat freetype icu harfbuzz fontconfig
-     zstd jpeg webp dav1d avif opus sqlite simdutf fastfloat zmij wuffs nghttp2 psl openssl curl)
+     zstd jpeg webp dav1d avif opus sqlite simdutf fastfloat zmij wuffs nghttp2 psl openssl curl skia)
 
 build_zlib() {
     make -C "${DIST}/mk/zlib" BIN_DIR="${PUREC_BIN_DIR}"
@@ -174,6 +174,28 @@ build_curl() {
         -DBUILD_MISC_DOCS=OFF -DENABLE_CURL_MANUAL=OFF -DCURL_USE_OPENSSL=ON -DUSE_NGHTTP2=ON -DCURL_BROTLI=ON -DCURL_ZSTD=ON \
         -DCURL_USE_LIBPSL=ON -DCURL_USE_LIBSSH2=OFF -DUSE_LIBIDN2=OFF -DENABLE_THREADED_RESOLVER=ON -DCURL_DISABLE_LDAP=ON \
         -DCURL_CA_BUNDLE=/etc/ssl/cert.pem -DCURL_CA_PATH=none
+}
+
+build_skia() {
+    source_tar skia-148 https://github.com/google/skia/archive/e7c90ecca9444fe09598f1630ab7cee2c0ee027a.tar.gz \
+        7b5158952ebc4e2ce8de19f036b7613e266705003469579d9e98070ead62fc3b
+    local build="${WORK}/skia-148" inc="${STAGE}/usr/include" lib="${STAGE}/usr/lib"
+    local gn="${GN:-$(command -v gn || echo "${PUREC_BIN_DIR}/host-tools/usr/bin/gn")}"
+    # Для GN мы linux: про PureC он не знает, а исходники смотрят на __unix__. GPU нет, картинки Ladybird декодирует сам.
+    "${gn}" gen "${build}" --root="${SOURCES}/skia-148" --args="
+        target_os=\"linux\" target_cpu=\"x64\" is_official_build=true is_component_build=true
+        cc=\"${CROSS_CC}\" cxx=\"${CROSS_CXX}\" ar=\"$(command -v llvm-ar)\"
+        extra_cflags=[\"-isystem\",\"${inc}\",\"-isystem\",\"${inc}/freetype2\",\"-isystem\",\"${inc}/harfbuzz\"]
+        extra_ldflags=[\"-L${lib}\",\"-Wl,-rpath-link,${lib}\"]
+        skia_system_freetype2_include_path=\"${inc}/freetype2\"
+        skia_enable_tools=false skia_enable_pdf=false skia_enable_android_utils=false skia_enable_graphite=false
+        skia_use_gl=false skia_use_egl=false skia_use_x11=false skia_use_vulkan=false skia_use_perfetto=false
+        skia_use_freetype=true skia_use_fontconfig=true skia_use_harfbuzz=true skia_use_icu=true skia_use_system_icu=true
+        skia_use_wuffs=false skia_use_piex=false skia_use_dng_sdk=false skia_use_libavif=false
+        skia_use_libjpeg_turbo_decode=false skia_use_libjpeg_turbo_encode=false skia_use_no_jpeg_encode=true
+        skia_use_libpng_decode=false skia_use_libpng_encode=false skia_use_no_png_encode=true
+        skia_use_libwebp_decode=false skia_use_libwebp_encode=false skia_use_no_webp_encode=true"
+    ninja -C "${build}" -j "${JOBS}" :skia :modules
 }
 
 for port in "${@:-${ALL[@]}}"; do
