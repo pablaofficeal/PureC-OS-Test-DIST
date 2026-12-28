@@ -202,9 +202,18 @@ index d32c253d65..46c97d294a 100644
   "async-trait",
   "bitflags 1.3.2",
 diff --git a/Cargo.toml b/Cargo.toml
-index f565fde97b..977c9bb1d4 100644
+index f565fde97b..5d1f516cc6 100644
 --- a/Cargo.toml
 +++ b/Cargo.toml
+@@ -99,7 +99,7 @@ opt-level = 3
+ debug = "line-tables-only"
+ 
+ [workspace.lints.rust]
+-unexpected_cfgs = { level = "deny", check-cfg = ["cfg(ladybird_gc_lints)", "cfg(ladybird_pgo_generate)", "cfg(ladybird_shared_libs)"] }
++unexpected_cfgs = { level = "deny", check-cfg = ["cfg(ladybird_gc_lints)", "cfg(ladybird_pgo_generate)", "cfg(ladybird_shared_libs)", "cfg(target_os, values(\"purec\"))"] }
+ 
+ [workspace.lints.clippy]
+ all = "deny" # includes lintgroups: correctness, suspicious, style, complexity, perf
 @@ -116,3 +116,17 @@ elidable_lifetime_names = "deny"
  unnested_or_patterns = "deny"
  borrow_as_ptr = "deny"
@@ -264,6 +273,28 @@ index 499bdc1b8b..6f25291826 100644
  #if defined(AK_OS_LINUX)
  #    include <AK/QuickSort.h>
  #    include <pthread.h>
+diff --git a/Libraries/LibCore/Rust/src/system.rs b/Libraries/LibCore/Rust/src/system.rs
+index 39181aa74f..9299c829d0 100644
+--- a/Libraries/LibCore/Rust/src/system.rs
++++ b/Libraries/LibCore/Rust/src/system.rs
+@@ -10,7 +10,7 @@ use std::io;
+ use std::os::fd::{FromRawFd, OwnedFd};
+ 
+ /// Creates a file that only its descriptors keep alive, to share memory through.
+-#[cfg(target_os = "linux")]
++#[cfg(any(target_os = "linux", target_os = "purec"))]
+ pub fn create_anonymous_file() -> io::Result<OwnedFd> {
+     // NB: memfd_create() reads a NUL-terminated name and returns a new descriptor.
+     let fd = unsafe { libc::memfd_create(c"".as_ptr(), libc::MFD_CLOEXEC | libc::MFD_ALLOW_SEALING) };
+@@ -22,7 +22,7 @@ pub fn create_anonymous_file() -> io::Result<OwnedFd> {
+ }
+ 
+ /// Creates a file that only its descriptors keep alive, to share memory through.
+-#[cfg(not(target_os = "linux"))]
++#[cfg(not(any(target_os = "linux", target_os = "purec")))]
+ pub fn create_anonymous_file() -> io::Result<OwnedFd> {
+     with_new_shared_memory_object(|_, file| Ok(file))
+ }
 diff --git a/Libraries/LibCore/System.cpp b/Libraries/LibCore/System.cpp
 index 0da38075ef..efa24e69e0 100644
 --- a/Libraries/LibCore/System.cpp
@@ -468,6 +499,28 @@ index f0e1034347..4603100f14 100644
              _ => Err(ERRNO_INVAL),
          }
      }
+diff --git a/Libraries/LibWeb/HTML/ImageBitmap.cpp b/Libraries/LibWeb/HTML/ImageBitmap.cpp
+index 31c6983746..6500394896 100644
+--- a/Libraries/LibWeb/HTML/ImageBitmap.cpp
++++ b/Libraries/LibWeb/HTML/ImageBitmap.cpp
+@@ -15,7 +15,7 @@
+ #include <LibWeb/WebIDL/DOMException.h>
+ #include <LibWeb/WebIDL/ExceptionOr.h>
+ 
+-#if defined(AK_OS_LINUX)
++#if defined(AK_OS_LINUX) || defined(AK_OS_PUREC)
+ #    include <fcntl.h>
+ #endif
+ 
+@@ -74,7 +74,7 @@ struct SharedPixelsOfFrame {
+ 
+     // NB: Validate resize protection before checking the backing size. A native sender can retain its descriptor
+     //     and truncate an unsealed buffer after the size check, faulting any process that accesses its pixels.
+-#if defined(AK_OS_LINUX)
++#if defined(AK_OS_LINUX) || defined(AK_OS_PUREC)
+     auto const seals = fcntl(buffer.fd(), F_GET_SEALS);
+     if (seals < 0 || (seals & (F_SEAL_SHRINK | F_SEAL_GROW)) != (F_SEAL_SHRINK | F_SEAL_GROW))
+         return WebIDL::DataCloneError::create("Unsealed ImageBitmap shared pixels"_utf16);
 diff --git a/Libraries/LibWebCommon/Loader/UserAgent.h b/Libraries/LibWebCommon/Loader/UserAgent.h
 index 939c54e0b3..47af1ddd60 100644
 --- a/Libraries/LibWebCommon/Loader/UserAgent.h
