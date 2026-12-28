@@ -7,15 +7,16 @@ spec="${sysroot}/lib/rustlib/x86_64-unknown-purec.json"
 real="${PUREC_RUSTC:-$(rustup which --toolchain stable rustc)}"
 args=() ours=0 previous= lints=()
 for arg in "$@"; do
-    [[ "${arg}" != *ports-src/crates/* ]] || lints=(--cap-lints allow)
+    [[ "${arg}" != *ports-src/crates/* ]] || lints+=(--cap-lints allow)
     if [[ "${arg}" == --target=x86_64-unknown-purec ]]; then
         arg="--target=${spec}" ours=1
     elif [[ "${previous}" == --target && "${arg}" == x86_64-unknown-purec ]]; then
         arg="${spec}" ours=1
     fi
+    [[ "${arg}" != -Dwarnings ]] || lints+=(-Adeprecated)
     args+=("${arg}")
     previous="${arg}"
 done
 [[ ${ours} == 1 ]] || exec "${real}" "$@" "${lints[@]}"
 export RUSTC_BOOTSTRAP=1
-exec "${real}" --sysroot "${sysroot}" -Zunstable-options -Ctarget-feature=-crt-static "${args[@]}" -Adeprecated "${lints[@]}"
+exec "${real}" --sysroot "${sysroot}" -Zunstable-options -Ctarget-feature=-crt-static "${args[@]}" "${lints[@]}"
