@@ -1,0 +1,443 @@
+diff --git a/AK/Platform.h b/AK/Platform.h
+index 10b4d18fa1..e44f6a7516 100644
+--- a/AK/Platform.h
++++ b/AK/Platform.h
+@@ -126,6 +126,10 @@
+ #    define AK_OS_HAIKU
+ #endif
+ 
++#if defined(__purec__)
++#    define AK_OS_PUREC
++#endif
++
+ #if defined(__gnu_hurd__)
+ #    define AK_OS_GNU_HURD
+ #endif
+@@ -314,7 +318,7 @@
+ #    define MSG_NOSIGNAL 0
+ #endif
+ 
+-#if defined(AK_OS_BSD_GENERIC) && !defined(AK_OS_FREEBSD) || defined(AK_OS_HAIKU) || defined(AK_OS_WINDOWS)
++#if defined(AK_OS_BSD_GENERIC) && !defined(AK_OS_FREEBSD) || defined(AK_OS_HAIKU) || defined(AK_OS_PUREC) || defined(AK_OS_WINDOWS)
+ #    define CLOCK_MONOTONIC_COARSE CLOCK_MONOTONIC
+ #endif
+ 
+diff --git a/AK/Random.cpp b/AK/Random.cpp
+index d56367da4f..bf189d9b80 100644
+--- a/AK/Random.cpp
++++ b/AK/Random.cpp
+@@ -10,7 +10,7 @@
+ #include <AK/Random.h>
+ #include <AK/String.h>
+ 
+-#if defined(AK_OS_LINUX)
++#if defined(AK_OS_LINUX) || defined(AK_OS_PUREC)
+ #    include <sys/random.h>
+ #endif
+ 
+@@ -25,7 +25,7 @@ static inline ErrorOr<void> csprng(void* const buf, size_t size)
+ #if defined(AK_OS_SERENITY) || defined(AK_OS_ANDROID) || defined(AK_OS_BSD_GENERIC) || defined(AK_OS_HAIKU) || AK_LIBC_GLIBC_PREREQ(2, 36)
+     // This target also covers MacOS and iOS and they both seem to support arc4random_buf
+     arc4random_buf(buf, size);
+-#elif defined(AK_OS_LINUX)
++#elif defined(AK_OS_LINUX) || defined(AK_OS_PUREC)
+     unsigned char* out = (unsigned char*)buf;
+     while (size > 0u) {
+         // EINTR can be handled safely by just trying again. Others are fatal
+diff --git a/AK/StackInfo.cpp b/AK/StackInfo.cpp
+index 80991b0daf..7f27cd4093 100644
+--- a/AK/StackInfo.cpp
++++ b/AK/StackInfo.cpp
+@@ -13,7 +13,7 @@
+ 
+ #ifdef AK_OS_SERENITY
+ #    include <serenity.h>
+-#elif defined(AK_OS_LINUX) || defined(AK_LIBC_GLIBC) || defined(AK_OS_MACOS) || defined(AK_OS_IOS) || defined(AK_OS_NETBSD) || defined(AK_OS_SOLARIS) || defined(AK_OS_HAIKU)
++#elif defined(AK_OS_LINUX) || defined(AK_LIBC_GLIBC) || defined(AK_OS_MACOS) || defined(AK_OS_IOS) || defined(AK_OS_NETBSD) || defined(AK_OS_SOLARIS) || defined(AK_OS_HAIKU) || defined(AK_OS_PUREC)
+ #    include <pthread.h>
+ #    include <sys/resource.h>
+ #    if defined(AK_OS_LINUX)
+@@ -50,12 +50,12 @@ StackInfo::StackInfo()
+         perror("get_stack_bounds");
+         VERIFY_NOT_REACHED();
+     }
+-#elif defined(AK_OS_LINUX) or defined(AK_LIBC_GLIBC) or defined(AK_OS_FREEBSD) or defined(AK_OS_NETBSD) or defined(AK_OS_SOLARIS) or defined(AK_OS_HAIKU)
++#elif defined(AK_OS_LINUX) or defined(AK_LIBC_GLIBC) or defined(AK_OS_FREEBSD) or defined(AK_OS_NETBSD) or defined(AK_OS_SOLARIS) or defined(AK_OS_HAIKU) or defined(AK_OS_PUREC)
+     int rc;
+     pthread_attr_t attr;
+     pthread_attr_init(&attr);
+ 
+-#    if defined(AK_OS_LINUX) or defined(AK_LIBC_GLIBC) or defined(AK_OS_HAIKU)
++#    if defined(AK_OS_LINUX) or defined(AK_LIBC_GLIBC) or defined(AK_OS_HAIKU) or defined(AK_OS_PUREC)
+     if ((rc = pthread_getattr_np(pthread_self(), &attr)) != 0) {
+         fprintf(stderr, "pthread_getattr_np: %s\n", strerror(rc));
+         VERIFY_NOT_REACHED();
+diff --git a/Cargo.lock b/Cargo.lock
+index d32c253d65..e3364afd98 100644
+--- a/Cargo.lock
++++ b/Cargo.lock
+@@ -1130,11 +1130,9 @@ checksum = "877a4ace8713b0bcf2a4e7eec82529c029f1d0619886d18145fea96c3ffe5c0f"
+ [[package]]
+ name = "errno"
+ version = "0.3.14"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "39cab71617ae0d63f51a36d69f866391735b51691dbda63cf6f96d042b63efeb"
+ dependencies = [
+  "libc",
+- "windows-sys 0.61.2",
++ "windows-sys 0.52.0",
+ ]
+ 
+ [[package]]
+@@ -1350,8 +1348,6 @@ dependencies = [
+ [[package]]
+ name = "getrandom"
+ version = "0.2.17"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "ff2abc00be7fca6ebc474524697ae276ad847ad0a6b3faa4bcb027e9a4614ad0"
+ dependencies = [
+  "cfg-if",
+  "libc",
+@@ -1361,8 +1357,6 @@ dependencies = [
+ [[package]]
+ name = "getrandom"
+ version = "0.3.4"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "899def5c37c4fd7b2664648c28120ecec138e4d395b459e5ca34f9cce2dd77fd"
+ dependencies = [
+  "cfg-if",
+  "libc",
+@@ -1373,8 +1367,6 @@ dependencies = [
+ [[package]]
+ name = "getrandom"
+ version = "0.4.2"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "0de51e6874e94e7bf76d726fc5d13ba782deca734ff60d5bb2fb2607c7406555"
+ dependencies = [
+  "cfg-if",
+  "libc",
+@@ -1990,8 +1982,6 @@ dependencies = [
+ [[package]]
+ name = "libc"
+ version = "0.2.190"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "ce5d3ddc6d3fa000eb1536d85e147bfe31aacaba692ed6a876f95cb7c855be78"
+ 
+ [[package]]
+ name = "libcompositing_rust"
+@@ -2774,8 +2764,6 @@ dependencies = [
+ [[package]]
+ name = "mio"
+ version = "1.2.4"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "1788edb87fdc09c7e26304471e2f5be8cdefb1b6930d6e3985fc02ff53bf86ee"
+ dependencies = [
+  "libc",
+  "wasi",
+@@ -3824,8 +3812,6 @@ checksum = "f8fadd59c855ef2080decdef8ff161eb6661b86933c9d82e5ba29dc602a55aba"
+ [[package]]
+ name = "signal-hook-registry"
+ version = "1.4.8"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "c4db69cba1110affc0e9f7bcd48bbf87b3f4fc7c61fc9155afd4c469eb3d6c1b"
+ dependencies = [
+  "errno",
+  "libc",
+@@ -3877,8 +3863,6 @@ dependencies = [
+ [[package]]
+ name = "socket2"
+ version = "0.5.10"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "e22376abed350d73dd1cd119b57ffccad95b4e585a7cda43e286245ce23c0678"
+ dependencies = [
+  "libc",
+  "windows-sys 0.52.0",
+@@ -3887,8 +3871,6 @@ dependencies = [
+ [[package]]
+ name = "socket2"
+ version = "0.6.5"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "c3d1e2c7f27f8d4cb10542a02c49005dbd6e93095799d6f3be745fae9f8fedd4"
+ dependencies = [
+  "libc",
+  "windows-sys 0.61.2",
+@@ -4116,8 +4098,6 @@ checksum = "fd3ca314f692efd6c868f8408f53fe444634a845f96c028b97d35f6a1f79f0ee"
+ [[package]]
+ name = "tokio"
+ version = "1.54.1"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "b52fd3255258d26fac7264ab5a76b53c13367136dc011d3d6ad4f8ed070396a3"
+ dependencies = [
+  "bytes",
+  "libc",
+@@ -4686,8 +4666,6 @@ dependencies = [
+ [[package]]
+ name = "webrtc-util"
+ version = "0.17.5"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "5b7549fa14037be02004c8f7b3e3e0a318450d7360e0f2ab02ead8ec9ed41a5b"
+ dependencies = [
+  "async-trait",
+  "bitflags 1.3.2",
+diff --git a/Cargo.toml b/Cargo.toml
+index f565fde97b..b195352cb7 100644
+--- a/Cargo.toml
++++ b/Cargo.toml
+@@ -116,3 +116,16 @@ elidable_lifetime_names = "deny"
+ unnested_or_patterns = "deny"
+ borrow_as_ptr = "deny"
+ explicit_iter_loop = "deny"
++
++[patch.crates-io]
++libc = { path = "../ports-src/crates/libc-0.2.190" }
++errno = { path = "../ports-src/crates/errno-0.3.14" }
++getrandom2 = { package = "getrandom", path = "../ports-src/crates/getrandom-0.2.17" }
++getrandom3 = { package = "getrandom", path = "../ports-src/crates/getrandom-0.3.4" }
++getrandom4 = { package = "getrandom", path = "../ports-src/crates/getrandom-0.4.2" }
++mio = { path = "../ports-src/crates/mio-1.2.4" }
++signal-hook-registry = { path = "../ports-src/crates/signal-hook-registry-1.4.8" }
++socket25 = { package = "socket2", path = "../ports-src/crates/socket2-0.5.10" }
++socket26 = { package = "socket2", path = "../ports-src/crates/socket2-0.6.5" }
++tokio = { path = "../ports-src/crates/tokio-1.54.1" }
++webrtc-util = { path = "../ports-src/crates/webrtc-util-0.17.5" }
+diff --git a/Libraries/LibCore/DirectoryEntry.cpp b/Libraries/LibCore/DirectoryEntry.cpp
+index bae5dec373..92b78ddd6f 100644
+--- a/Libraries/LibCore/DirectoryEntry.cpp
++++ b/Libraries/LibCore/DirectoryEntry.cpp
+@@ -57,7 +57,7 @@ static DirectoryEntry::Type directory_entry_type_from_posix(int dt_constant)
+     case DT_SOCK:
+         return DirectoryEntry::Type::Socket;
+ #    endif
+-#    if !defined AK_OS_OPENBSD && !defined AK_OS_WINDOWS
++#    if !defined AK_OS_OPENBSD && !defined AK_OS_WINDOWS && !defined AK_OS_PUREC
+     case DT_WHT:
+         return DirectoryEntry::Type::Whiteout;
+ #    endif
+diff --git a/Libraries/LibCore/Process.cpp b/Libraries/LibCore/Process.cpp
+index 499bdc1b8b..6f25291826 100644
+--- a/Libraries/LibCore/Process.cpp
++++ b/Libraries/LibCore/Process.cpp
+@@ -37,6 +37,10 @@ extern "C" {
+ #    include <hurd.h>
+ }
+ #endif
++#if defined(AK_OS_PUREC)
++#    include <pthread.h>
++#endif
++
+ #if defined(AK_OS_LINUX)
+ #    include <AK/QuickSort.h>
+ #    include <pthread.h>
+diff --git a/Libraries/LibCore/System.cpp b/Libraries/LibCore/System.cpp
+index 0da38075ef..105baadd8c 100644
+--- a/Libraries/LibCore/System.cpp
++++ b/Libraries/LibCore/System.cpp
+@@ -900,7 +900,7 @@ u64 physical_memory_bytes()
+ ErrorOr<ByteString> current_executable_path()
+ {
+     char path[4096] = {};
+-#if defined(AK_OS_LINUX) || defined(AK_OS_ANDROID)
++#if defined(AK_OS_LINUX) || defined(AK_OS_ANDROID) || defined(AK_OS_PUREC)
+     auto ret = ::readlink("/proc/self/exe", path, sizeof(path) - 1);
+     // Ignore error if it wasn't a symlink
+     if (ret == -1 && errno != EINVAL)
+diff --git a/Libraries/LibCore/System.h b/Libraries/LibCore/System.h
+index 19bab1b2d3..9348dc7883 100644
+--- a/Libraries/LibCore/System.h
++++ b/Libraries/LibCore/System.h
+@@ -44,7 +44,7 @@ struct addrinfo;
+ struct sockaddr;
+ #endif
+ 
+-#if !defined(AK_OS_BSD_GENERIC) && !defined(AK_OS_ANDROID) && !defined(AK_OS_WINDOWS)
++#if !defined(AK_OS_BSD_GENERIC) && !defined(AK_OS_ANDROID) && !defined(AK_OS_WINDOWS) && !defined(AK_OS_PUREC)
+ #    include <shadow.h>
+ #endif
+ 
+diff --git a/Libraries/LibTest/AssertionHandler.h b/Libraries/LibTest/AssertionHandler.h
+index 4994ebbe28..0eef9a093c 100644
+--- a/Libraries/LibTest/AssertionHandler.h
++++ b/Libraries/LibTest/AssertionHandler.h
+@@ -18,7 +18,7 @@
+ #    define LIBTEST_LONGJMP longjmp
+ #endif
+ 
+-#if defined(AK_OS_FREEBSD) || defined(AK_OS_OPENBSD)
++#if defined(AK_OS_FREEBSD) || defined(AK_OS_OPENBSD) || defined(AK_OS_PUREC)
+ using libtest_jmp_buf = sigjmp_buf;
+ #else
+ using libtest_jmp_buf = jmp_buf;
+diff --git a/Libraries/LibWebCommon/Loader/UserAgent.h b/Libraries/LibWebCommon/Loader/UserAgent.h
+index 939c54e0b3..47af1ddd60 100644
+--- a/Libraries/LibWebCommon/Loader/UserAgent.h
++++ b/Libraries/LibWebCommon/Loader/UserAgent.h
+@@ -58,6 +58,8 @@ namespace Web {
+ #    define OS_STRING "Haiku"
+ #elif defined(AK_OS_GNU_HURD)
+ #    define OS_STRING "GNU/Hurd"
++#elif defined(AK_OS_PUREC)
++#    define OS_STRING "PureC OS"
+ #else
+ #    error Unknown OS
+ #endif
+diff --git a/Libraries/LibWebView/Rust/Cargo.toml b/Libraries/LibWebView/Rust/Cargo.toml
+index 483babc4b2..7b8b0a857c 100644
+--- a/Libraries/LibWebView/Rust/Cargo.toml
++++ b/Libraries/LibWebView/Rust/Cargo.toml
+@@ -25,7 +25,7 @@ regex = { version = "1", default-features = false, features = ["std", "perf-inli
+ rustc-demangle = "0.1"
+ serde_json = { version = "1", features = ["float_roundtrip", "preserve_order"] }
+ 
+-[target.'cfg(unix)'.dependencies]
++[target.'cfg(all(unix, not(target_os = "purec")))'.dependencies]
+ rustix = { version = "1", features = ["fs"] }
+ 
+ [target.'cfg(windows)'.dependencies]
+diff --git a/Libraries/LibWebView/Rust/src/downloads/files.rs b/Libraries/LibWebView/Rust/src/downloads/files.rs
+index 9724ec5e48..112582a7b0 100644
+--- a/Libraries/LibWebView/Rust/src/downloads/files.rs
++++ b/Libraries/LibWebView/Rust/src/downloads/files.rs
+@@ -154,7 +154,37 @@ fn subdirectories<'a>(root: &Path, destination: &'a Path) -> Result<impl Iterato
+     }))
+ }
+ 
+-#[cfg(unix)]
++// PureC OS has no directory descriptors in the kernel and no hard links, so the directories are named by path.
++#[cfg(target_os = "purec")]
++fn open_subdirectory(root: &Path, destination: &Path) -> Result<PathBuf> {
++    let mut path = root.to_owned();
++    for name in subdirectories(root, destination)? {
++        path.push(name?);
++        if let Err(error) = std::fs::create_dir(&path)
++            && error.kind() != std::io::ErrorKind::AlreadyExists
++        {
++            return Err(error);
++        }
++        if !std::fs::symlink_metadata(&path)?.is_dir() {
++            return Err(Error::other("Invalid download directory"));
++        }
++    }
++    Ok(path)
++}
++
++#[cfg(target_os = "purec")]
++fn move_into_subdirectory(directory: &Path, from: &Path, to: &Path) -> Result<()> {
++    let name = to
++        .file_name()
++        .ok_or_else(|| Error::other("Invalid download filename"))?;
++    let path = directory.join(name);
++    if std::fs::symlink_metadata(&path).is_ok() {
++        return Err(std::io::ErrorKind::AlreadyExists.into());
++    }
++    std::fs::rename(from, path)
++}
++
++#[cfg(all(unix, not(target_os = "purec")))]
+ fn open_subdirectory(root: &Path, destination: &Path) -> Result<std::os::fd::OwnedFd> {
+     use rustix::fs::{Mode, OFlags, mkdirat, open, openat};
+     use rustix::io::Errno;
+@@ -173,7 +203,7 @@ fn open_subdirectory(root: &Path, destination: &Path) -> Result<std::os::fd::Own
+ }
+ 
+ // Publish the completed file relative to the open directory without replacing an existing file.
+-#[cfg(unix)]
++#[cfg(all(unix, not(target_os = "purec")))]
+ fn move_into_subdirectory(directory: &std::os::fd::OwnedFd, from: &Path, to: &Path) -> Result<()> {
+     use rustix::fs::{AtFlags, CWD, linkat};
+ 
+diff --git a/Meta/CMake/check_for_dependencies.cmake b/Meta/CMake/check_for_dependencies.cmake
+index 90fb107183..33c8f735bd 100644
+--- a/Meta/CMake/check_for_dependencies.cmake
++++ b/Meta/CMake/check_for_dependencies.cmake
+@@ -138,8 +138,13 @@ find_package(ZLIB REQUIRED)
+ 
+ pkg_check_modules(LIBPSL REQUIRED IMPORTED_TARGET libpsl)
+ 
+-find_package(unofficial-angle CONFIG)
+-if(unofficial-angle_FOUND)
++if (NOT PUREC)
++    find_package(unofficial-angle CONFIG)
++endif()
++if (PUREC)
++    # WebGL is compiled out without a GPU, and so is all that calls ANGLE.
++    set(ANGLE_TARGETS "")
++elseif(unofficial-angle_FOUND)
+     set(ANGLE_TARGETS unofficial::angle::libEGL unofficial::angle::libGLESv2)
+ else()
+     pkg_check_modules(angle REQUIRED IMPORTED_TARGET angle)
+@@ -205,7 +210,7 @@ if (ENABLE_GUI_TARGETS AND NOT ANDROID)
+         list(APPEND LADYBIRD_QT_COMPONENTS DBus)
+     endif()
+ 
+-    if (NOT APPLE)
++    if (NOT APPLE AND NOT PUREC)
+         list(APPEND LADYBIRD_QT_COMPONENTS Positioning)
+     endif()
+ 
+diff --git a/Meta/CMake/compile_options.cmake b/Meta/CMake/compile_options.cmake
+index 53f22caaa4..bb637bb247 100644
+--- a/Meta/CMake/compile_options.cmake
++++ b/Meta/CMake/compile_options.cmake
+@@ -126,11 +126,15 @@ if (NOT MSVC)
+     add_cxx_compile_options(-fno-exceptions)
+     add_cxx_compile_options(-ffp-contract=off)
+     add_cxx_compile_options(-fstrict-flex-arrays=2)
+-    add_cxx_compile_options(-fstack-protector-strong)
++    if (NOT PUREC)
++        add_cxx_compile_options(-fstack-protector-strong)
++    endif()
+     add_cxx_compile_options(-fsigned-char)
+     add_cxx_compile_options(-ftrivial-auto-var-init=zero)
+     add_cxx_compile_options(-ggnu-pubnames)
+-    add_cxx_link_options(-fstack-protector-strong)
++    if (NOT PUREC)
++        add_cxx_link_options(-fstack-protector-strong)
++    endif()
+     if (UNIX AND NOT APPLE AND NOT ENABLE_FUZZERS)
+         add_cxx_compile_options(-fno-semantic-interposition)
+         add_cxx_only_compile_options(-fvisibility-inlines-hidden)
+diff --git a/Meta/CMake/rust_crate.cmake b/Meta/CMake/rust_crate.cmake
+index c033d0ba01..ea18c02a15 100644
+--- a/Meta/CMake/rust_crate.cmake
++++ b/Meta/CMake/rust_crate.cmake
+@@ -469,6 +469,15 @@ function(build_rust_binary)
+         set(ARG_OUTPUT_NAME "${ARG_BINARY_NAME}")
+     endif()
+ 
++    # A binary whose C++ symbols nothing reaches is a tool of the build, which runs on the machine that builds.
++    if (PUREC AND ARG_WITHOUT_UNREACHED_CXX_SYMBOLS)
++        execute_process(COMMAND "${RUST_RUSTC}" -vV OUTPUT_VARIABLE rustc_verbose)
++        string(REGEX MATCH "host: ([^\n]+)" _ "${rustc_verbose}")
++        set(RUST_TARGET_TRIPLE "${CMAKE_MATCH_1}")
++        set(CMAKE_C_COMPILER clang)
++        set(CMAKE_CXX_COMPILER clang++)
++    endif()
++
+     _rust_crate_common_setup(
+         MANIFEST_PATH "${ARG_MANIFEST_PATH}"
+         CRATE_NAME ${ARG_CRATE_NAME}
+@@ -1059,9 +1068,14 @@ function(_rust_crate_common_setup)
+ 
+     # On Windows, rustc invokes the linker directly with MSVC-style flags, so we must not override it with a
+     # compiler driver like clang-cl.
++    set(rust_linker "${CMAKE_C_COMPILER}")
++    if (RUST_TARGET_TRIPLE STREQUAL "x86_64-unknown-purec")
++        # The target specification links with LLD itself, without a compiler driver.
++        set(rust_linker ld.lld)
++    endif()
+     if (NOT WIN32)
+         list(APPEND cargo_env
+-            "CARGO_TARGET_${target_upper}_LINKER=${CMAKE_C_COMPILER}"
++            "CARGO_TARGET_${target_upper}_LINKER=${rust_linker}"
+             "AR_${target_underscore}=${CMAKE_AR}"
+         )
+     endif()
+diff --git a/rust-toolchain.toml b/rust-toolchain.toml
+index aa20bc990d..73cb934de4 100644
+--- a/rust-toolchain.toml
++++ b/rust-toolchain.toml
+@@ -1,3 +1,3 @@
+ [toolchain]
+-channel = "1.98.0"
++channel = "stable"
+ components = ["rustfmt", "clippy"]
