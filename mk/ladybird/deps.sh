@@ -6,7 +6,7 @@ source "$(dirname "${BASH_SOURCE[0]}")/../sysroot/port.sh"
 
 ALL=(zlib brotli png expat freetype icu harfbuzz fontconfig
      zstd jpeg webp dav1d avif opus sqlite simdutf fastfloat zmij wuffs nghttp2 psl openssl nghttp3 ngtcp2 curl
-     ncurses libedit yuv vpx ffmpeg llvmlibc pdfjs skia)
+     ncurses libedit yuv vpx ffmpeg sdl3 llvmlibc pdfjs skia)
 
 build_zlib() {
     source_tar zlib-1.4 https://github.com/madler/zlib/archive/v1.4.tar.gz \
@@ -240,6 +240,16 @@ build_ffmpeg() {
         --extra-cflags="-isystem ${STAGE}/usr/include" --extra-ldflags="-L${STAGE}/usr/lib -Wl,-rpath-link,${STAGE}/usr/lib")
     make -C "${build}" -j "${JOBS}"
     make -C "${build}" install DESTDIR="${STAGE}"
+}
+
+# Ladybird берёт из SDL3 только геймпады, поэтому видео, звук и рендер выключены.
+build_sdl3() {
+    source_tar SDL3-3.4.20 https://github.com/libsdl-org/SDL/archive/release-3.4.20.tar.gz \
+        5cb56d4223a41283f3c2baf6f1263fba171692409ae405a50417a7c8e7e28deb
+    cmake_port SDL3-3.4.20 -DSDL_SHARED=ON -DSDL_STATIC=OFF -DSDL_TESTS=OFF -DSDL_TEST_LIBRARY=OFF -DSDL_EXAMPLES=OFF \
+        -DSDL_INSTALL=ON -DSDL_INSTALL_DOCS=OFF -DSDL_UNINSTALL=OFF -DSDL_PTHREADS=ON -DSDL_VIDEO=OFF -DSDL_AUDIO=OFF -DSDL_RENDER=OFF \
+        -DSDL_GPU=OFF -DSDL_CAMERA=OFF -DSDL_HAPTIC=OFF -DSDL_SENSOR=OFF -DSDL_DIALOG=OFF -DSDL_TRAY=OFF -DSDL_JOYSTICK=ON -DSDL_HIDAPI=OFF \
+        -DSDL_VIRTUAL_JOYSTICK=ON -DSDL_LIBUDEV=OFF -DSDL_DBUS=OFF -DSDL_IBUS=OFF -DSDL_LIBURING=OFF -DSDL_AVX=OFF -DSDL_AVX2=OFF -DSDL_AVX512F=OFF
 }
 
 # Из LLVM libc нужны только заголовки: математика там целиком в них.
