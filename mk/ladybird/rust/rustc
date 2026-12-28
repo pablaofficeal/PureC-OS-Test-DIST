@@ -18,4 +18,4 @@ for arg in "$@"; do
 done
 [[ ${ours} == 1 ]] || exec "${real}" "$@" "${lints[@]}"
 export RUSTC_BOOTSTRAP=1
-exec "${real}" --sysroot "${sysroot}" -Zunstable-options -Ctarget-feature=-crt-static "${args[@]}" "${lints[@]}"
+exec "${real}" --sysroot "${sysroot}" -Zunstable-options -Ctarget-feature=-crt-static "${args[@]}" -Adeprecated "${lints[@]}"
