@@ -1718,6 +1718,30 @@ index 5b9f078..c1a183c 100644
          target_os = "illumos",
          target_os = "linux",
          target_os = "netbsd",
+diff --git a/ring-0.17.14/build.rs b/ring-0.17.14/build.rs
+index 9843ad8..f50f24b 100644
+--- a/ring-0.17.14/build.rs
++++ b/ring-0.17.14/build.rs
+@@ -248,6 +248,7 @@ const LINUX_ABI: &[&str] = &[
+     "fuchsia",
+     "haiku",
+     "hurd",
++    "purec",
+     "illumos",
+     "netbsd",
+     "openbsd",
+diff --git a/ring-0.17.14/src/rand.rs b/ring-0.17.14/src/rand.rs
+index a451c8f..6f4dbed 100644
+--- a/ring-0.17.14/src/rand.rs
++++ b/ring-0.17.14/src/rand.rs
+@@ -132,6 +132,7 @@ impl crate::sealed::Sealed for SystemRandom {}
+     target_os = "haiku",
+     target_os = "hermit",
+     target_os = "hurd",
++    target_os = "purec",
+     target_os = "horizon",
+     target_os = "illumos",
+     target_os = "linux",
 diff --git a/socket2-0.5.10/src/socket.rs b/socket2-0.5.10/src/socket.rs
 index 38bb106..2489181 100644
 --- a/socket2-0.5.10/src/socket.rs

@@ -73,7 +73,7 @@ index 80991b0daf..7f27cd4093 100644
          fprintf(stderr, "pthread_getattr_np: %s\n", strerror(rc));
          VERIFY_NOT_REACHED();
 diff --git a/Cargo.lock b/Cargo.lock
-index d32c253d65..e3364afd98 100644
+index d32c253d65..46c97d294a 100644
 --- a/Cargo.lock
 +++ b/Cargo.lock
 @@ -1130,11 +1130,9 @@ checksum = "877a4ace8713b0bcf2a4e7eec82529c029f1d0619886d18145fea96c3ffe5c0f"
@@ -134,7 +134,16 @@ index d32c253d65..e3364afd98 100644
  dependencies = [
   "libc",
   "wasi",
-@@ -3824,8 +3812,6 @@ checksum = "f8fadd59c855ef2080decdef8ff161eb6661b86933c9d82e5ba29dc602a55aba"
+@@ -3483,8 +3471,6 @@ dependencies = [
+ [[package]]
+ name = "ring"
+ version = "0.17.14"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "a4689e6c2294d81e88dc6261c768b63bc4fcdb852be6d1352498b114f61383b7"
+ dependencies = [
+  "cc",
+  "cfg-if",
+@@ -3824,8 +3810,6 @@ checksum = "f8fadd59c855ef2080decdef8ff161eb6661b86933c9d82e5ba29dc602a55aba"
  [[package]]
  name = "signal-hook-registry"
  version = "1.4.8"
@@ -143,7 +152,7 @@ index d32c253d65..e3364afd98 100644
  dependencies = [
   "errno",
   "libc",
-@@ -3877,8 +3863,6 @@ dependencies = [
+@@ -3877,8 +3861,6 @@ dependencies = [
  [[package]]
  name = "socket2"
  version = "0.5.10"
@@ -152,7 +161,7 @@ index d32c253d65..e3364afd98 100644
  dependencies = [
   "libc",
   "windows-sys 0.52.0",
-@@ -3887,8 +3871,6 @@ dependencies = [
+@@ -3887,8 +3869,6 @@ dependencies = [
  [[package]]
  name = "socket2"
  version = "0.6.5"
@@ -161,7 +170,7 @@ index d32c253d65..e3364afd98 100644
  dependencies = [
   "libc",
   "windows-sys 0.61.2",
-@@ -4116,8 +4098,6 @@ checksum = "fd3ca314f692efd6c868f8408f53fe444634a845f96c028b97d35f6a1f79f0ee"
+@@ -4116,8 +4096,6 @@ checksum = "fd3ca314f692efd6c868f8408f53fe444634a845f96c028b97d35f6a1f79f0ee"
  [[package]]
  name = "tokio"
  version = "1.54.1"
@@ -170,7 +179,7 @@ index d32c253d65..e3364afd98 100644
  dependencies = [
   "bytes",
   "libc",
-@@ -4686,8 +4666,6 @@ dependencies = [
+@@ -4686,8 +4664,6 @@ dependencies = [
  [[package]]
  name = "webrtc-util"
  version = "0.17.5"
@@ -180,10 +189,10 @@ index d32c253d65..e3364afd98 100644
   "async-trait",
   "bitflags 1.3.2",
 diff --git a/Cargo.toml b/Cargo.toml
-index f565fde97b..b195352cb7 100644
+index f565fde97b..977c9bb1d4 100644
 --- a/Cargo.toml
 +++ b/Cargo.toml
-@@ -116,3 +116,16 @@ elidable_lifetime_names = "deny"
+@@ -116,3 +116,17 @@ elidable_lifetime_names = "deny"
  unnested_or_patterns = "deny"
  borrow_as_ptr = "deny"
  explicit_iter_loop = "deny"
@@ -200,6 +209,7 @@ index f565fde97b..b195352cb7 100644
 +socket26 = { package = "socket2", path = "../ports-src/crates/socket2-0.6.5" }
 +tokio = { path = "../ports-src/crates/tokio-1.54.1" }
 +webrtc-util = { path = "../ports-src/crates/webrtc-util-0.17.5" }
++ring = { path = "../ports-src/crates/ring-0.17.14" }
 diff --git a/Libraries/LibCore/DirectoryEntry.cpp b/Libraries/LibCore/DirectoryEntry.cpp
 index bae5dec373..92b78ddd6f 100644
 --- a/Libraries/LibCore/DirectoryEntry.cpp
@@ -254,6 +264,68 @@ index 19bab1b2d3..9348dc7883 100644
  #    include <shadow.h>
  #endif
  
+diff --git a/Libraries/LibHTTP/Rust/src/disk_cache/entry.rs b/Libraries/LibHTTP/Rust/src/disk_cache/entry.rs
+index e498599bf4..4629b6d811 100644
+--- a/Libraries/LibHTTP/Rust/src/disk_cache/entry.rs
++++ b/Libraries/LibHTTP/Rust/src/disk_cache/entry.rs
+@@ -969,7 +969,7 @@ pub fn transfer_file_through_socket(
+ ) -> io::Result<u64> {
+     use std::os::fd::AsRawFd;
+ 
+-    let invalid_range = |_| io::Error::from(io::ErrorKind::InvalidInput);
++    let invalid_range = |_: std::num::TryFromIntError| io::Error::from(io::ErrorKind::InvalidInput);
+ 
+     #[cfg(target_os = "linux")]
+     {
+diff --git a/Libraries/LibJS/Rust/src/interpreter/slow_paths/mod.rs b/Libraries/LibJS/Rust/src/interpreter/slow_paths/mod.rs
+index 8ff811d499..231bf2660e 100644
+--- a/Libraries/LibJS/Rust/src/interpreter/slow_paths/mod.rs
++++ b/Libraries/LibJS/Rust/src/interpreter/slow_paths/mod.rs
+@@ -33,6 +33,7 @@ pub(crate) use bindings::{
+     resolve_this_binding, set_global, set_lexical_binding, set_resolved_binding,
+     set_variable_binding_of_block_function, typeof_global,
+ };
++#[cfg_attr(not(feature = "jit"), allow(unused_imports))]
+ pub(crate) use calls::{
+     bind_this_from_super_call, call, call_construct, call_construct_with_argument_array, call_direct_eval,
+     call_direct_eval_with_argument_array, call_field_initializer, call_with_argument_array, call_with_rest_arguments,
+diff --git a/Libraries/LibJS/Rust/src/lib.rs b/Libraries/LibJS/Rust/src/lib.rs
+index a40b531487..ce11ef037a 100644
+--- a/Libraries/LibJS/Rust/src/lib.rs
++++ b/Libraries/LibJS/Rust/src/lib.rs
+@@ -48,6 +48,8 @@
+ //! - `breakpoint_positions.rs` — Where in a source a debugger can stop
+ //! - `interpreter/`, `runtime/`, `gc/`, `layout/`, `embedding/` — The runtime and its embedding ABI
+ 
++#![cfg_attr(not(feature = "jit"), allow(dead_code))]
++
+ #[cfg(feature = "allocator")]
+ extern crate ladybird_allocator;
+ 
+diff --git a/Libraries/LibJS/Rust/src/runtime/string_prototype.rs b/Libraries/LibJS/Rust/src/runtime/string_prototype.rs
+index 2f08723eae..cb55be6e9d 100644
+--- a/Libraries/LibJS/Rust/src/runtime/string_prototype.rs
++++ b/Libraries/LibJS/Rust/src/runtime/string_prototype.rs
+@@ -22,7 +22,6 @@ use crate::runtime::abstract_operations::{
+ };
+ use crate::runtime::array::Array;
+ use crate::runtime::common_property_names::NAMES;
+-#[cfg(feature = "jit")]
+ use crate::runtime::completion::Must;
+ use crate::runtime::completion::ThrowCompletionOr;
+ use crate::runtime::error::ErrorKind;
+diff --git a/Libraries/LibMedia/Rust/src/video_surface.rs b/Libraries/LibMedia/Rust/src/video_surface.rs
+index cca57817ff..4c4734afb3 100644
+--- a/Libraries/LibMedia/Rust/src/video_surface.rs
++++ b/Libraries/LibMedia/Rust/src/video_surface.rs
+@@ -8,6 +8,7 @@ use crate::gfx::IntSize;
+ use crate::subsampling::Subsampling;
+ #[cfg(target_os = "macos")]
+ use ak::error::Error;
++#[cfg_attr(target_os = "purec", allow(unused_imports))]
+ use ak::error::ErrorOr;
+ #[cfg(target_os = "macos")]
+ use libipc_rust::mach::{MachPort, PortRight};
 diff --git a/Libraries/LibTest/AssertionHandler.h b/Libraries/LibTest/AssertionHandler.h
 index 4994ebbe28..0eef9a093c 100644
 --- a/Libraries/LibTest/AssertionHandler.h
@@ -267,6 +339,91 @@ index 4994ebbe28..0eef9a093c 100644
  using libtest_jmp_buf = sigjmp_buf;
  #else
  using libtest_jmp_buf = jmp_buf;
+diff --git a/Libraries/LibWasm/Engine/src/runtime/interpreter.rs b/Libraries/LibWasm/Engine/src/runtime/interpreter.rs
+index f4153a4493..b838e662d5 100644
+--- a/Libraries/LibWasm/Engine/src/runtime/interpreter.rs
++++ b/Libraries/LibWasm/Engine/src/runtime/interpreter.rs
+@@ -181,7 +181,7 @@ mod fault {
+     static mut PREVIOUS_SIGSEGV: libc::sigaction = unsafe { std::mem::zeroed() };
+     static mut PREVIOUS_SIGBUS: libc::sigaction = unsafe { std::mem::zeroed() };
+ 
+-    #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
++    #[cfg(all(any(target_os = "linux", target_os = "purec"), target_arch = "x86_64"))]
+     unsafe fn instruction_pointer(context: *mut libc::c_void) -> *mut usize {
+         unsafe {
+             let context = context.cast::<libc::ucontext_t>();
+diff --git a/Libraries/LibWasm/Engine/src/runtime/jit.rs b/Libraries/LibWasm/Engine/src/runtime/jit.rs
+index 3849b82852..bbe1713dfc 100644
+--- a/Libraries/LibWasm/Engine/src/runtime/jit.rs
++++ b/Libraries/LibWasm/Engine/src/runtime/jit.rs
+@@ -308,7 +308,7 @@ pub fn instantiated(store: &mut Store, instance: InstanceAddress) {
+ /// # Safety
+ ///
+ /// Only the fault handler calls this, with its context.
+-#[cfg(all(target_os = "linux", target_arch = "x86_64"))]
++#[cfg(all(any(target_os = "linux", target_os = "purec"), target_arch = "x86_64"))]
+ pub unsafe fn redirect_fault(context: *mut libc::c_void) -> bool {
+     unsafe {
+         let context = context.cast::<libc::ucontext_t>();
+@@ -419,6 +419,7 @@ pub unsafe fn redirect_fault(context: *mut libc::c_void) -> bool {
+ }
+ 
+ #[cfg(not(any(
++    all(target_os = "purec", target_arch = "x86_64"),
+     all(any(target_os = "linux", target_os = "macos", windows), target_arch = "x86_64"),
+     all(any(target_os = "linux", target_os = "macos"), target_arch = "aarch64")
+ )))]
+diff --git a/Libraries/LibWasm/Engine/src/wasi.rs b/Libraries/LibWasm/Engine/src/wasi.rs
+index f0e1034347..4603100f14 100644
+--- a/Libraries/LibWasm/Engine/src/wasi.rs
++++ b/Libraries/LibWasm/Engine/src/wasi.rs
+@@ -459,6 +459,17 @@ fn write_filestat(memory: &mut Memory, address: u32, status: &FileStatus) -> Res
+ 
+ #[cfg(unix)]
+ mod platform {
++    #[cfg(not(target_os = "purec"))]
++    use libc::{CLOCK_PROCESS_CPUTIME_ID, CLOCK_THREAD_CPUTIME_ID, O_SYNC};
++
++    // PureC OS has neither. Its kernel ignores this Linux value of the flag, and clock_gettime() refuses the clocks.
++    #[cfg(target_os = "purec")]
++    const O_SYNC: libc::c_int = 0o4010000;
++    #[cfg(target_os = "purec")]
++    const CLOCK_PROCESS_CPUTIME_ID: libc::clockid_t = 2;
++    #[cfg(target_os = "purec")]
++    const CLOCK_THREAD_CPUTIME_ID: libc::clockid_t = 3;
++
+     use super::{ERRNO_INVAL, ERRNO_IO, ERRNO_NOTCAPABLE, Errno, FileStatus, OpenOptions};
+     use std::collections::VecDeque;
+     use std::ffi::CString;
+@@ -723,7 +734,7 @@ mod platform {
+             flags |= libc::O_NONBLOCK;
+         }
+         if options.fd_flags & FDFLAGS_SYNC != 0 {
+-            flags |= libc::O_SYNC;
++            flags |= O_SYNC;
+         }
+         // NB: The resolution followed the symbolic links it was to follow: a link in the last place now is one that
+         //     appeared since, which must not be followed out.
+@@ -847,7 +858,7 @@ mod platform {
+         if flags & libc::O_NONBLOCK != 0 {
+             fd_flags |= 4;
+         }
+-        if flags & libc::O_SYNC == libc::O_SYNC {
++        if flags & O_SYNC == O_SYNC {
+             fd_flags |= 16;
+         }
+         Ok((status.filetype, fd_flags))
+@@ -857,8 +868,8 @@ mod platform {
+         match id {
+             0 => Ok(libc::CLOCK_REALTIME),
+             1 => Ok(libc::CLOCK_MONOTONIC),
+-            2 => Ok(libc::CLOCK_PROCESS_CPUTIME_ID),
+-            3 => Ok(libc::CLOCK_THREAD_CPUTIME_ID),
++            2 => Ok(CLOCK_PROCESS_CPUTIME_ID),
++            3 => Ok(CLOCK_THREAD_CPUTIME_ID),
+             _ => Err(ERRNO_INVAL),
+         }
+     }
 diff --git a/Libraries/LibWebCommon/Loader/UserAgent.h b/Libraries/LibWebCommon/Loader/UserAgent.h
 index 939c54e0b3..47af1ddd60 100644
 --- a/Libraries/LibWebCommon/Loader/UserAgent.h
@@ -432,6 +589,83 @@ index c033d0ba01..ea18c02a15 100644
              "AR_${target_underscore}=${CMAKE_AR}"
          )
      endif()
+diff --git a/Services/Compositor/CMakeLists.txt b/Services/Compositor/CMakeLists.txt
+index 5158c88eac..36e8ee7177 100644
+--- a/Services/Compositor/CMakeLists.txt
++++ b/Services/Compositor/CMakeLists.txt
+@@ -26,6 +26,12 @@ target_link_libraries(compositor_core INTERFACE LibCore LibGfx LibMediaCodecs)
+ target_link_libraries(compositor_core INTERFACE $<LINK_ONLY:harfbuzz>)
+ test_rust_crate(MANIFEST_PATH Rust/Cargo.toml CRATE_NAME compositor_core)
+ 
++if (PUREC)
++    # There is no GPU, and so no ANGLE and no WebGL.
++    list(REMOVE_ITEM SOURCES OpenGLContext.cpp)
++    list(APPEND SOURCES OpenGLContextUnavailable.cpp)
++endif()
++
+ add_library(compositorservice STATIC ${SOURCES})
+ 
+ add_executable(Compositor main.cpp)
+diff --git a/Services/Compositor/OpenGLContextUnavailable.cpp b/Services/Compositor/OpenGLContextUnavailable.cpp
+new file mode 100644
+index 0000000000..61deb485fd
+--- /dev/null
++++ b/Services/Compositor/OpenGLContextUnavailable.cpp
+@@ -0,0 +1,41 @@
++/*
++ * Copyright (c) 2026, the PureC OS developers.
++ *
++ * SPDX-License-Identifier: BSD-2-Clause
++ */
++
++#include <Compositor/OpenGLContext.h>
++#include <Compositor/SkiaBackendContext.h>
++#include <core/SkImage.h>
++
++// Platforms without WebGL never make a context, so nothing but create() and address_of_function() is reached.
++namespace Compositor {
++
++struct OpenGLContext::ColorBuffer { };
++struct OpenGLContext::Impl { };
++
++WebGLDisplayPolicy webgl_display_policy(Optional<Gfx::DrmRenderNode>, Optional<Gfx::DrmRenderNode>) { return WebGLDisplayPolicy::Reject; }
++
++void OpenGLContext::set_presentation_render_node(Gfx::DrmRenderNode) { }
++OwnPtr<OpenGLContext> OpenGLContext::create(RefPtr<Gfx::SkiaBackendContext>, WebGLVersion, DrawingBufferOptions) { return {}; }
++void const* OpenGLContext::address_of_function(char const*) { return nullptr; }
++OpenGLContext::~OpenGLContext() = default;
++
++void OpenGLContext::allocate_painting_surface_if_needed() { VERIFY_NOT_REACHED(); }
++void OpenGLContext::make_current() { VERIFY_NOT_REACHED(); }
++void OpenGLContext::flush_drawing_buffer() { VERIFY_NOT_REACHED(); }
++void OpenGLContext::present_drawing_buffer(bool) { VERIFY_NOT_REACHED(); }
++void OpenGLContext::set_size(Gfx::IntSize const&) { VERIFY_NOT_REACHED(); }
++RefPtr<Gfx::PaintingSurface> OpenGLContext::drawing_buffer_surface() { VERIFY_NOT_REACHED(); }
++RefPtr<Gfx::PaintingSurface> OpenGLContext::presented_surface() { VERIFY_NOT_REACHED(); }
++RefPtr<PresentableSurface> OpenGLContext::presented_presentable_surface() { VERIFY_NOT_REACHED(); }
++u32 OpenGLContext::default_framebuffer() const { VERIFY_NOT_REACHED(); }
++u32 OpenGLContext::default_renderbuffer() const { VERIFY_NOT_REACHED(); }
++u32 OpenGLContext::resolve_framebuffer() const { VERIFY_NOT_REACHED(); }
++void OpenGLContext::resolve_drawing_buffer() { VERIFY_NOT_REACHED(); }
++bool OpenGLContext::supports_pixel_buffer_objects() const { VERIFY_NOT_REACHED(); }
++bool OpenGLContext::supports_pack_subimage_parameters() const { VERIFY_NOT_REACHED(); }
++bool OpenGLContext::can_copy_images_into_textures() { VERIFY_NOT_REACHED(); }
++bool OpenGLContext::copy_image_into_bound_texture(SkImage const&, Gfx::IntSize, Gfx::IntSize, u32, i32, i32, i32, bool, bool) { VERIFY_NOT_REACHED(); }
++
++}
+diff --git a/Services/Compositor/SkiaBackendContext.cpp b/Services/Compositor/SkiaBackendContext.cpp
+index a9ba60d8ea..628579de86 100644
+--- a/Services/Compositor/SkiaBackendContext.cpp
++++ b/Services/Compositor/SkiaBackendContext.cpp
+@@ -50,7 +50,7 @@ constexpr bool AllocatedWithSystemAllocator<skgpu::VulkanExtensions> = true;
+ 
+ namespace Gfx {
+ 
+-static constexpr size_t skia_resource_cache_limit = 96 * MiB;
++[[maybe_unused]] static constexpr size_t skia_resource_cache_limit = 96 * MiB;
+ static constexpr auto skia_deferred_cleanup_interval = AK::Duration::from_seconds(1);
+ static constexpr auto skia_aggressive_cleanup_interval = AK::Duration::from_seconds(2);
+ #ifdef AK_OS_MACOS
 diff --git a/rust-toolchain.toml b/rust-toolchain.toml
 index aa20bc990d..73cb934de4 100644
 --- a/rust-toolchain.toml
