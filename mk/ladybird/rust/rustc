@@ -1,14 +1,20 @@
 #!/usr/bin/env bash
-# rustc для Ladybird: команды под x86_64-unknown-purec получают наш sysroot, остальные идут как есть.
+# rustc для Ladybird: команды под x86_64-unknown-purec получают нашу спеку и sysroot, остальные идут как есть.
+# Спека передаётся файлом: std помнит хеш JSON, с которым собрана, и другое имя таргета не признаёт.
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
 sysroot="${PUREC_BIN_DIR:-${root}/bin}/rust-sysroot"
+spec="${sysroot}/lib/rustlib/x86_64-unknown-purec.json"
 real="${PUREC_RUSTC:-$(rustup which --toolchain stable rustc)}"
-previous=
+args=() ours=0 previous=
 for arg in "$@"; do
-    if [[ "${arg}" == --target=x86_64-unknown-purec || ( "${previous}" == --target && "${arg}" == x86_64-unknown-purec ) ]]; then
-        export RUSTC_BOOTSTRAP=1 RUST_TARGET_PATH="${sysroot}/lib/rustlib"
-        exec "${real}" --sysroot "${sysroot}" -Zunstable-options -Ctarget-feature=-crt-static "$@"
+    if [[ "${arg}" == --target=x86_64-unknown-purec ]]; then
+        arg="--target=${spec}" ours=1
+    elif [[ "${previous}" == --target && "${arg}" == x86_64-unknown-purec ]]; then
+        arg="${spec}" ours=1
     fi
+    args+=("${arg}")
     previous="${arg}"
 done
-exec "${real}" "$@"
+[[ ${ours} == 1 ]] || exec "${real}" "$@"
+export RUSTC_BOOTSTRAP=1
+exec "${real}" --sysroot "${sysroot}" -Zunstable-options -Ctarget-feature=-crt-static "${args[@]}"
