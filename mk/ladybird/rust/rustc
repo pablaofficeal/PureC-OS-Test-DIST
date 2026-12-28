@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+# rustc для Ladybird: команды под x86_64-unknown-purec получают наш sysroot, остальные идут как есть.
+root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
+sysroot="${PUREC_BIN_DIR:-${root}/bin}/rust-sysroot"
+real="${PUREC_RUSTC:-$(rustup which --toolchain stable rustc)}"
+previous=
+for arg in "$@"; do
+    if [[ "${arg}" == --target=x86_64-unknown-purec || ( "${previous}" == --target && "${arg}" == x86_64-unknown-purec ) ]]; then
+        export RUSTC_BOOTSTRAP=1 RUST_TARGET_PATH="${sysroot}/lib/rustlib"
+        exec "${real}" --sysroot "${sysroot}" -Zunstable-options -Ctarget-feature=-crt-static "$@"
+    fi
+    previous="${arg}"
+done
+exec "${real}" "$@"
