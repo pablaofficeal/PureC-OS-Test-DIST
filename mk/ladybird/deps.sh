@@ -6,7 +6,7 @@ source "$(dirname "${BASH_SOURCE[0]}")/../sysroot/port.sh"
 
 ALL=(zlib brotli png expat freetype icu harfbuzz fontconfig
      zstd jpeg webp dav1d avif opus sqlite simdutf fastfloat zmij wuffs nghttp2 psl openssl nghttp3 ngtcp2 curl
-     ncurses libedit yuv vpx ffmpeg sdl3 llvmlibc pdfjs skia)
+     ncurses libedit yuv vpx ffmpeg sdl3 llvmlibc pdfjs skia qt)
 
 build_zlib() {
     source_tar zlib-1.4 https://github.com/madler/zlib/archive/v1.4.tar.gz \
@@ -305,6 +305,25 @@ build_skia() {
     (cd "${SOURCES}/skia-148" && find include modules src -name '*.h' -exec cp --parents -t "${inc}/skia" {} +)
     cp -r "${inc}/skia/include/." "${inc}/skia/"
     install -D -m 644 "${DIST}/mk/ladybird/skia-config.cmake" "${STAGE}/usr/share/unofficial-skia/unofficial-skia-config.cmake"
+}
+
+# Общие библиотеки Qt для Ladybird. Статическую сборку делает mk/qt/configure.sh, исходники одни.
+build_qt() {
+    sh "${DIST}/mk/qt/fetch.sh"
+    QT_SRC_DIR="${DIST}/qt-src" sh "${DIST}/mk/qt/patch.sh"
+    PORT_SUBDIR="${DIST}/qt-src/qtbase" cmake_port qtbase-6.12.0 -DBUILD_SHARED_LIBS=ON \
+        -DQT_HOST_PATH="${QT_HOST_PATH:-/usr}" -DQT_HOST_PATH_CMAKE_DIR="${QT_HOST_PATH_CMAKE_DIR:-/usr/lib/cmake}" \
+        -DINSTALL_PLUGINSDIR=lib/qt6/plugins -DINSTALL_ARCHDATADIR=lib/qt6 -DINSTALL_DATADIR=share/qt6 -DINSTALL_INCLUDEDIR=include/qt6 \
+        -DQT_BUILD_EXAMPLES=OFF -DQT_BUILD_TESTS=OFF -DQT_GENERATE_SBOM=OFF -DQT_QPA_PLATFORMS="minimal;offscreen;purec" \
+        -DFEATURE_gui=ON -DFEATURE_widgets=ON -DFEATURE_accessibility=ON -DFEATURE_library=ON -DFEATURE_process=ON -DFEATURE_icu=ON \
+        -DFEATURE_system_zlib=ON -DFEATURE_system_freetype=ON -DFEATURE_system_harfbuzz=ON -DFEATURE_system_png=ON \
+        -DFEATURE_system_jpeg=ON -DFEATURE_fontconfig=ON -DFEATURE_system_pcre2=OFF -DFEATURE_system_doubleconversion=OFF \
+        -DFEATURE_network=OFF -DFEATURE_sql=OFF -DFEATURE_xml=OFF -DFEATURE_testlib=OFF -DFEATURE_dbus=OFF -DFEATURE_glib=OFF \
+        -DFEATURE_opengl=OFF -DINPUT_opengl=no -DFEATURE_vulkan=OFF -DFEATURE_xcb=OFF -DFEATURE_xkbcommon=OFF -DFEATURE_eglfs=OFF \
+        -DFEATURE_linuxfb=OFF -DFEATURE_vnc=OFF -DFEATURE_evdev=OFF -DFEATURE_libinput=OFF -DFEATURE_tslib=OFF -DFEATURE_kms=OFF \
+        -DFEATURE_printsupport=OFF -DFEATURE_sessionmanager=OFF -DFEATURE_cups=OFF -DFEATURE_storageinfo=OFF -DFEATURE_zstd=OFF \
+        -DFEATURE_intelcet=OFF -DFEATURE_stack_protector=OFF -DFEATURE_trivial_auto_var_init_pattern=OFF \
+        -DFEATURE_libcpp_hardening=OFF -DFEATURE_relro_now_linker=OFF -DFEATURE_reduce_relocations=OFF
 }
 
 for port in "${@:-${ALL[@]}}"; do
