@@ -5,7 +5,7 @@
 source "$(dirname "${BASH_SOURCE[0]}")/../sysroot/port.sh"
 SRC="${LADYBIRD_SRC_DIR:-${DIST}/ladybird-src}"
 BUILD="${PUREC_BIN_DIR}/ladybird-build"
-export RUSTUP_TOOLCHAIN=stable RUSTUP_AUTO_INSTALL=0 QT_HOST_PATH="${QT_HOST_PATH:-/usr}"
+export RUSTUP_TOOLCHAIN=stable RUSTUP_AUTO_INSTALL=0 RUSTC="${DIST}/mk/ladybird/rust/rustc" QT_HOST_PATH="${QT_HOST_PATH:-/usr}"
 [[ -f "${BUILD}/build.ninja" ]] || cmake -G Ninja -S "${SRC}" -B "${BUILD}" -DCMAKE_BUILD_TYPE=Release \
     -DCMAKE_TOOLCHAIN_FILE="${DIST}/mk/sysroot/toolchain-dyn.cmake" -DLAGOM_USE_LINKER=lld \
     -DRUST_TARGET_TRIPLE=x86_64-unknown-purec -DRUST_RUSTC="${DIST}/mk/ladybird/rust/rustc" -DLADYBIRD_CARGO_REPLAY=OFF \
