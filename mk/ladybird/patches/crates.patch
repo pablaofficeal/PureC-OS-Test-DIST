@@ -194,10 +194,10 @@ index 62d48c9..9b3ee5f 100644
      }
 diff --git a/libc-0.2.190/src/unix/purec/consts.rs b/libc-0.2.190/src/unix/purec/consts.rs
 new file mode 100644
-index 0000000..ec680b3
+index 0000000..5f1784b
 --- /dev/null
 +++ b/libc-0.2.190/src/unix/purec/consts.rs
-@@ -0,0 +1,630 @@
+@@ -0,0 +1,631 @@
 +// Сгенерировано mk/rust/gen_libc_consts.py из заголовков libc. Руками не трогать.
 +
 +use super::*;
@@ -349,6 +349,7 @@ index 0000000..ec680b3
 +pub const EPOLLEXCLUSIVE: c_int = 268435456;
 +pub const EPOLLHUP: c_int = 16;
 +pub const EPOLLIN: c_int = 1;
++pub const EPOLLMSG: c_int = 1024;
 +pub const EPOLLONESHOT: c_int = 1073741824;
 +pub const EPOLLOUT: c_int = 4;
 +pub const EPOLLPRI: c_int = 2;
@@ -1599,86 +1600,26 @@ index 0000000..d031302
 +        data: *mut c_void,
 +    ) -> c_int;
 +}
-diff --git a/mio-1.2.4/src/poll.rs b/mio-1.2.4/src/poll.rs
-index 7dc0237..21e520e 100644
---- a/mio-1.2.4/src/poll.rs
-+++ b/mio-1.2.4/src/poll.rs
-@@ -8,7 +8,7 @@
-         target_os = "fuchsia",
-         target_os = "haiku",
-         target_os = "hermit",
--        target_os = "hurd",
-+        any(target_os = "hurd", target_os = "purec"),
-         target_os = "nto",
-         target_os = "vita",
-         target_os = "cygwin",
-@@ -450,7 +450,7 @@ impl Poll {
-         target_os = "fuchsia",
-         target_os = "haiku",
-         target_os = "hermit",
--        target_os = "hurd",
-+        any(target_os = "hurd", target_os = "purec"),
-         target_os = "nto",
-         target_os = "vita",
-         target_os = "cygwin",
-@@ -754,7 +754,7 @@ impl fmt::Debug for Registry {
-         target_os = "haiku",
-         target_os = "fuchsia",
-         target_os = "hermit",
--        target_os = "hurd",
-+        any(target_os = "hurd", target_os = "purec"),
-         target_os = "nto",
-         target_os = "vita",
-         target_os = "cygwin",
-@@ -777,7 +777,7 @@ impl AsFd for Registry {
-         target_os = "haiku",
-         target_os = "fuchsia",
-         target_os = "hermit",
--        target_os = "hurd",
-+        any(target_os = "hurd", target_os = "purec"),
-         target_os = "nto",
-         target_os = "vita",
-         target_os = "cygwin",
-@@ -799,7 +799,7 @@ cfg_os_poll! {
-             target_os = "espidf",
-             target_os = "nuttx",
-             target_os = "hermit",
--            target_os = "hurd",
-+            any(target_os = "hurd", target_os = "purec"),
-             target_os = "nto",
-             target_os = "vita",
-             target_os = "cygwin",
 diff --git a/mio-1.2.4/src/sys/unix/mod.rs b/mio-1.2.4/src/sys/unix/mod.rs
-index c7d66e0..ed990ff 100644
+index c7d66e0..36a6ed5 100644
 --- a/mio-1.2.4/src/sys/unix/mod.rs
 +++ b/mio-1.2.4/src/sys/unix/mod.rs
-@@ -50,7 +50,7 @@ cfg_os_poll! {
-         target_os = "fuchsia",
-         target_os = "haiku",
-         target_os = "hermit",
--        target_os = "hurd",
-+        any(target_os = "hurd", target_os = "purec"),
-         target_os = "nto",
-         target_os = "vita",
-         target_os = "cygwin",
-@@ -108,7 +108,7 @@ cfg_os_poll! {
-         ),
-         target_os = "aix",
-         target_os = "haiku",
--        target_os = "hurd",
-+        any(target_os = "hurd", target_os = "purec"),
-         target_os = "nto",
-         target_os = "redox",
-         all(mio_unsupported_force_poll_poll, target_os = "solaris"),
-@@ -159,7 +159,7 @@ cfg_os_poll! {
-             target_os = "aix",
-             target_os = "dragonfly",
-             target_os = "haiku",
--            target_os = "hurd",
-+            any(target_os = "hurd", target_os = "purec"),
-             target_os = "netbsd",
-             target_os = "nto",
-             target_os = "openbsd",
+@@ -20,6 +20,7 @@ cfg_os_poll! {
+         any(
+             target_os = "android",
+             target_os = "illumos",
++            target_os = "purec",
+             target_os = "linux",
+             target_os = "redox",
+         )
+@@ -69,6 +70,7 @@ cfg_os_poll! {
+             target_os = "fuchsia",
+             target_os = "hermit",
+             target_os = "illumos",
++            target_os = "purec",
+             target_os = "linux",
+         )
+     ), path = "waker/eventfd.rs")]
 diff --git a/mio-1.2.4/src/sys/unix/net.rs b/mio-1.2.4/src/sys/unix/net.rs
 index 9e4d890..d671b8f 100644
 --- a/mio-1.2.4/src/sys/unix/net.rs
