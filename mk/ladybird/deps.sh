@@ -6,7 +6,7 @@ source "$(dirname "${BASH_SOURCE[0]}")/../sysroot/port.sh"
 
 ALL=(zlib brotli png expat freetype icu harfbuzz fontconfig
      zstd jpeg webp dav1d avif opus sqlite simdutf fastfloat zmij wuffs nghttp2 psl openssl nghttp3 ngtcp2 curl
-     ncurses libedit yuv vpx llvmlibc pdfjs skia)
+     ncurses libedit yuv vpx ffmpeg llvmlibc pdfjs skia)
 
 build_zlib() {
     source_tar zlib-1.4 https://github.com/madler/zlib/archive/v1.4.tar.gz \
@@ -220,6 +220,24 @@ build_vpx() {
     [[ -f "${build}/config.mk" ]] || (cd "${build}" && CC="${CROSS_CC}" CXX="${CROSS_CXX}" LD="${CROSS_CC}" AR=llvm-ar STRIP=llvm-strip \
         "${SOURCES}/libvpx-1.16.0/configure" --target=x86_64-linux-gcc --as=nasm --prefix=/usr --libdir=/usr/lib --enable-shared \
         --disable-static --enable-pic --disable-examples --disable-tools --disable-docs --disable-unit-tests)
+    make -C "${build}" -j "${JOBS}"
+    make -C "${build}" install DESTDIR="${STAGE}"
+}
+
+build_ffmpeg() {
+    "${DIST}/mk/ffmpeg/fetch.sh"
+    local build="${WORK}/ffmpeg-ladybird"
+    mkdir -p "${build}"
+    [[ -f "${build}/ffbuild/config.mak" ]] || (cd "${build}" && PKG_CONFIG_LIBDIR="${STAGE}/usr/lib/pkgconfig" \
+        PKG_CONFIG_SYSROOT_DIR="${STAGE}" "${DIST}/ffmpeg/configure" --prefix=/usr --libdir=/usr/lib --shlibdir=/usr/lib \
+        --build-suffix=-ladybird --enable-cross-compile --arch=x86_64 --target-os=none --cc="${CROSS_CC}" --ld="${CROSS_CC}" \
+        --pkg-config=pkg-config --host-cc=cc --ar=llvm-ar --ranlib=llvm-ranlib --nm=llvm-nm --strip=llvm-strip --x86asmexe=nasm \
+        --enable-shared --disable-static --enable-pic --enable-pthreads --enable-runtime-cpudetect --disable-autodetect \
+        --disable-doc --disable-debug --disable-programs --disable-avdevice --disable-avformat --disable-avfilter --disable-swscale \
+        --disable-everything --disable-network --enable-zlib --enable-libdav1d --enable-libopus --enable-libvpx \
+        --enable-decoder=vp8,vp9,libdav1d,theora,vorbis,opus,flac,mp3float,pcm_u8,pcm_s16le,pcm_s24le,pcm_s32le,pcm_f32le,pcm_alaw,pcm_mulaw \
+        --enable-parser=vp8,vp9,av1,mpegaudio --enable-encoder=libopus,libvpx_vp8 \
+        --extra-cflags="-isystem ${STAGE}/usr/include" --extra-ldflags="-L${STAGE}/usr/lib -Wl,-rpath-link,${STAGE}/usr/lib")
     make -C "${build}" -j "${JOBS}"
     make -C "${build}" install DESTDIR="${STAGE}"
 }
