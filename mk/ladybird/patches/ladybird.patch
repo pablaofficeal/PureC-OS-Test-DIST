@@ -72,6 +72,19 @@ index 80991b0daf..7f27cd4093 100644
      if ((rc = pthread_getattr_np(pthread_self(), &attr)) != 0) {
          fprintf(stderr, "pthread_getattr_np: %s\n", strerror(rc));
          VERIFY_NOT_REACHED();
+diff --git a/AK/ThreadID.cpp b/AK/ThreadID.cpp
+index 505594cd9b..f9f0659d89 100644
+--- a/AK/ThreadID.cpp
++++ b/AK/ThreadID.cpp
+@@ -30,6 +30,8 @@ static u64 query_current_thread_id()
+     return thread_id;
+ #elif defined(AK_OS_FREEBSD)
+     return static_cast<u64>(pthread_getthreadid_np());
++#elif defined(AK_OS_PUREC)
++    return static_cast<u64>(pthread_self());
+ #else
+     return 0;
+ #endif
 diff --git a/Cargo.lock b/Cargo.lock
 index d32c253d65..46c97d294a 100644
 --- a/Cargo.lock
@@ -210,6 +223,19 @@ index f565fde97b..977c9bb1d4 100644
 +tokio = { path = "../ports-src/crates/tokio-1.54.1" }
 +webrtc-util = { path = "../ports-src/crates/webrtc-util-0.17.5" }
 +ring = { path = "../ports-src/crates/ring-0.17.14" }
+diff --git a/Libraries/LibCore/AnonymousBuffer.cpp b/Libraries/LibCore/AnonymousBuffer.cpp
+index cefd12410b..2d32a86972 100644
+--- a/Libraries/LibCore/AnonymousBuffer.cpp
++++ b/Libraries/LibCore/AnonymousBuffer.cpp
+@@ -112,7 +112,7 @@ ErrorOr<void> AnonymousBuffer::validate_backing_size() const
+     if (!is_valid())
+         return Error::from_string_literal("Cannot validate the backing store of an invalid anonymous buffer");
+ 
+-#if defined(AK_OS_LINUX)
++#if defined(AK_OS_LINUX) || defined(AK_OS_PUREC)
+     // Sealed first, or the holder could shrink it after the check.
+     auto seals = TRY(Core::System::fcntl(fd(), F_GET_SEALS, static_cast<uintptr_t>(0)));
+     if (!(seals & F_SEAL_SHRINK))
 diff --git a/Libraries/LibCore/DirectoryEntry.cpp b/Libraries/LibCore/DirectoryEntry.cpp
 index bae5dec373..92b78ddd6f 100644
 --- a/Libraries/LibCore/DirectoryEntry.cpp
@@ -239,9 +265,27 @@ index 499bdc1b8b..6f25291826 100644
  #    include <AK/QuickSort.h>
  #    include <pthread.h>
 diff --git a/Libraries/LibCore/System.cpp b/Libraries/LibCore/System.cpp
-index 0da38075ef..105baadd8c 100644
+index 0da38075ef..efa24e69e0 100644
 --- a/Libraries/LibCore/System.cpp
 +++ b/Libraries/LibCore/System.cpp
+@@ -245,7 +245,7 @@ ErrorOr<void> release_address_space(void* address, size_t size)
+ ErrorOr<int> anon_create([[maybe_unused]] size_t size, [[maybe_unused]] int options, [[maybe_unused]] AllowSealing allow_sealing)
+ {
+     int fd = -1;
+-#if defined(AK_OS_LINUX) || defined(AK_OS_FREEBSD)
++#if defined(AK_OS_LINUX) || defined(AK_OS_FREEBSD) || defined(AK_OS_PUREC)
+     auto linux_options = ((options & O_CLOEXEC) > 0) ? MFD_CLOEXEC : 0;
+ #    ifdef MFD_ALLOW_SEALING
+     if (allow_sealing == AllowSealing::Yes)
+@@ -296,7 +296,7 @@ ErrorOr<int> anon_create([[maybe_unused]] size_t size, [[maybe_unused]] int opti
+     //        allows only one successful ftruncate() per POSIX shared memory object. On other platforms, the flag is
+     //        accepted, but the fd stays resizable. SAB backing relies on this seal to stop a transferred fd from being
+     //        shrunk under a peer.
+-#if defined(AK_OS_LINUX)
++#if defined(AK_OS_LINUX) || defined(AK_OS_PUREC)
+     // Seal a fixed-size shared fd against resizing: A peer process holding the transferred fd must not be able to
+     // ftruncate it smaller, and SIGBUS siblings that touch the now-missing pages. Writes stay allowed on purpose (no
+     // F_SEAL_WRITE); the shared memory must remain writable. F_SEAL_SEAL is deliberately NOT set: it would block any
 @@ -900,7 +900,7 @@ u64 physical_memory_bytes()
  ErrorOr<ByteString> current_executable_path()
  {
