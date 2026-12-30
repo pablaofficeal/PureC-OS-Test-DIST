@@ -4,6 +4,8 @@
 
 #include <QtCore/qcoreapplication.h>
 #include <QtGui/private/qgenericunixeventdispatcher_p.h>
+#include <QtCore/qdiriterator.h>
+#include <QtCore/qfile.h>
 #include <QtGui/private/qfreetypefontdatabase_p.h>
 #include <qpa/qwindowsysteminterface.h>
 #include <stdlib.h>
@@ -112,10 +114,28 @@ bool QPurecIntegration::hasCapability(QPlatformIntegration::Capability cap) cons
     }
 }
 
+namespace {
+
+// Родная база Qt берёт шрифты только из самой папки, а у нас они лежат глубже (fonts/purec),
+// и вместо букв выходят квадраты. Поэтому обходим всё дерево сами.
+class PurecFontDatabase : public QFreeTypeFontDatabase
+{
+public:
+    void populateFontDatabase() override
+    {
+        const QStringList filters{QStringLiteral("*.ttf"), QStringLiteral("*.otf"), QStringLiteral("*.pfa"), QStringLiteral("*.pfb")};
+        QDirIterator it(fontDir(), filters, QDir::Files, QDirIterator::Subdirectories);
+        while (it.hasNext())
+            addTTFile(QByteArray(), QFile::encodeName(it.next()));
+    }
+};
+
+} // namespace
+
 QPlatformFontDatabase *QPurecIntegration::fontDatabase() const
 {
     if (!m_fontDatabase)
-        m_fontDatabase = new QFreeTypeFontDatabase;
+        m_fontDatabase = new PurecFontDatabase;
     return m_fontDatabase;
 }
 
