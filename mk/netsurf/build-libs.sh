@@ -6,7 +6,7 @@ STAGE="$ROOT/bin/ns-stage"
 NSLIBS="$ROOT/netsurf-libs"
 export PKG_CONFIG_LIBDIR="$STAGE/lib/pkgconfig"
 export PKG_CONFIG_PATH=
-export CFLAGS="-g -O1 -ffreestanding -fno-stack-protector -fno-pic -m64 -mno-red-zone -mcmodel=small -I$KROOT/programs/PureC-OS-Core-Programs/libc/include/hosted -I$KROOT/programs/PureC-OS-Core-Programs/libc/include -I$ROOT/video-backend/include -I$STAGE/include $NS_EXTRA_CFLAGS"
+export CFLAGS="-g -O1 -ffreestanding -fno-stack-protector -fno-pic -m64 -mno-red-zone -mcmodel=small -I$KROOT/PureC-LibC/include/hosted -I$KROOT/PureC-LibC/include -I$ROOT/video-backend/include -I$STAGE/include $NS_EXTRA_CFLAGS"
 mkdir -p "$STAGE"
 "$ROOT/mk/netsurf/patch-libnsfb.sh" || { echo "libnsfb patch failed"; exit 1; }
 "$ROOT/mk/netsurf/patch-libcss.sh" || { echo "libcss patch failed"; exit 1; }

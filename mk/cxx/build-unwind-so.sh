@@ -6,7 +6,7 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 KROOT="${PUREC_ROOT:-$(cd "${ROOT}/.." && pwd)}"
 BIN_DIR="${BIN_DIR:-${ROOT}/bin}"
 SRC="${CXX_LIBS_DIR:-${ROOT}/cxx-libs}/llvm-project/libunwind"
-LIBC="${KROOT}/programs/PureC-OS-Core-Programs/libc"
+LIBC="${KROOT}/PureC-LibC"
 OBJ="${BIN_DIR}/obj/libunwind-so"
 OUT="${BIN_DIR}/lib/libunwind.so.1"
 

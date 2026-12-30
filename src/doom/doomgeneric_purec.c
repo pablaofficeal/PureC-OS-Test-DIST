@@ -3,7 +3,7 @@
 #include "m_argv.h"
 #include "doomgeneric.h"
 
-#include "libc/include/purec.h"
+#include "purec.h"
 #include "video-backend/include/vb.h"
 #include "libaudio/include/pureaudio.h"
 

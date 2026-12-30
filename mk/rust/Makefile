@@ -6,7 +6,7 @@ include $(ROOT_DIR)/mk/toolchain.mk
 
 SYSROOT := $(BIN_DIR)/rust-sysroot
 KERNEL := $(if $(PUREC_ROOT),$(PUREC_ROOT),$(abspath $(ROOT_DIR)/..))
-HEADERS := $(KERNEL)/programs/PureC-OS-Core-Programs/libc/include/hosted
+HEADERS := $(KERNEL)/PureC-LibC/include/hosted
 PROGRAM_DIR := $(BIN_DIR)/programs/rust
 export BIN_DIR
 

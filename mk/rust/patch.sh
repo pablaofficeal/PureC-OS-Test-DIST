@@ -5,7 +5,7 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 KERNEL="${PUREC_ROOT:-$(cd "${ROOT}/.." && pwd)}"
 SRC="${RUST_SRC_DIR:-${ROOT}/rust}"
-HEADERS="${KERNEL}/programs/PureC-OS-Core-Programs/libc/include/hosted"
+HEADERS="${KERNEL}/PureC-LibC/include/hosted"
 LIBC="$(echo "${SRC}"/library/vendor/libc-*)"
 
 if [[ ! -f "${LIBC}/src/unix/purec/mod.rs" ]]; then

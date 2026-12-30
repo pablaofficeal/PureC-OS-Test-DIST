@@ -8,7 +8,7 @@ base=(--target=x86_64-unknown-elf -D__purec__=1 -D__unix__ -m64 -mno-red-zone -f
       -fPIC -mcmodel=small -nostdinc)
 [[ -z "${PUREC_CXX:-}" ]] || base+=(-nostdinc++ -isystem "${bin}/cxx-stage-pic/include/c++/v1")
 base+=(-isystem "$("${cc}" --print-resource-dir)/include"
-      -isystem "${root}/programs/PureC-OS-Core-Programs/libc/include/hosted")
+      -isystem "${root}/PureC-LibC/include/hosted")
 
 link=1 shared=0 args=()
 for arg in "$@"; do

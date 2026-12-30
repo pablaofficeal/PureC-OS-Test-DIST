@@ -231,13 +231,13 @@ def header_files(srcdir, destdir, pattern):
 
 
 def libc_version():
-    return read("programs/PureC-OS-Core-Programs/libc/VERSION").strip() or "0"
+    return read("PureC-LibC/VERSION").strip() or "0"
 
 
 def libc_dev_files():
     return [("lib/libpurec.a", "bin/lib/libpurec.a"), ("lib/libm.a", "bin/lib/libm.a"), ("lib/libpurefs.a", "bin/lib/libpurefs.a"),
             ("lib/crt0.o", "bin/lib/crt0.o"), ("usr/include/purefs.h", "src/libfs/include/purefs.h")] \
-        + full_tree("programs/PureC-OS-Core-Programs/libc/include/hosted", "usr/include")
+        + full_tree("PureC-LibC/include/hosted", "usr/include")
 
 
 PORTS = [

@@ -3,7 +3,7 @@ here=$(cd "$(dirname "$0")" && pwd)
 root=${PUREC_ROOT:-$(cd "$here/../.." && pwd)}
 bin=${PUREC_BIN_DIR:-$root/bin}
 cc=${PUREC_CROSS_CC:-x86_64-elf-gcc}
-hosted=$root/programs/PureC-OS-Core-Programs/libc/include/hosted
+hosted=$root/PureC-LibC/include/hosted
 base="-ffreestanding -fno-stack-protector -fno-pic -m64 -mno-red-zone -mcmodel=small -D__unix__ -isystem $hosted"
 
 link=1

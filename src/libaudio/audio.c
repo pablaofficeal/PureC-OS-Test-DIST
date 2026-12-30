@@ -1,6 +1,6 @@
 #include "include/pureaudio.h"
-#include "libc/include/purec.h"
-#include "libc/include/purec/abi/syscall.h"
+#include "purec.h"
+#include "purec/abi/syscall.h"
 #include <stddef.h>
 
 const char *pa_version(void) {

@@ -4,7 +4,7 @@ root=${PUREC_ROOT:-$(cd "$here/../.." && pwd)}
 bin=${PUREC_BIN_DIR:-$root/bin}
 stage=${PUREC_CXX_STAGE:-$bin/cxx-stage}
 cxx=${PUREC_CLANGXX:-clang++}
-hosted=$root/programs/PureC-OS-Core-Programs/libc/include/hosted
+hosted=$root/PureC-LibC/include/hosted
 resource=$("$cxx" --print-resource-dir)/include
 base="--target=x86_64-unknown-elf -D__purec__=1 -D__unix__ -m64 -mno-red-zone -fno-stack-protector -fno-pic -mcmodel=small -nostdinc -nostdinc++ -isystem $stage/include/c++/v1 -isystem $resource -isystem $hosted"
 
