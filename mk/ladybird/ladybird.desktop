@@ -1,0 +1,7 @@
+[Desktop Entry]
+Name=Ladybird
+Exec=/usr/bin/ladybird
+Icon=/usr/share/Lagom/icons/48x48/app-browser.png
+IconColor=0x89B4FA
+IconText=LB
+Type=Application

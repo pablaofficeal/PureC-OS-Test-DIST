@@ -23,6 +23,11 @@ def where(path):
 # Инструменты пакетов (mkpkg, pkgsign, pkglib) живут в ядре: mk/pkg ядра.
 PKG_TOOLS = os.path.join(KROOT, "mk", "pkg")
 sys.path.insert(0, PKG_TOOLS)
+sys.path.insert(0, HERE)
+import dynports
+
+# С какой libc собраны порты на общих библиотеках.
+LIBC_NEEDED = "1.1.0-9"
 
 
 def read(path):
@@ -60,10 +65,6 @@ def sdl_version():
 
 def ffmpeg_version():
     return grab("ffmpeg/RELEASE", r"^([0-9.]+)", "0")
-
-
-def zlib_version():
-    return grab("netsurf-libs/zlib/zlib.h", r'#define ZLIB_VERSION "([0-9.]+)', "0")
 
 
 def shared_libs(srcdir):
@@ -315,11 +316,6 @@ PORTS = [
                ("usr/lib/pkgconfig/sdl2.pc", "src/libsdl2/sdl2.pc")]
      + header_files("SDL/include", "usr/include/SDL2", r".*\.h$"),
      "links": [("usr/lib/libSDL2.so", "libSDL2-2.0.so.0")]},
-    {"name": "zlib", "version": zlib_version, "rel": 1, "desc": "zlib compression library (shared)",
-     "files": [("usr/lib/libz.so.1", "bin/zlib-stage/usr/lib/libz.so.1"),
-               ("usr/include/zlib.h", "bin/zlib-stage/usr/include/zlib.h"),
-               ("usr/include/zconf.h", "bin/zlib-stage/usr/include/zconf.h")],
-     "links": [("usr/lib/libz.so", "libz.so.1")]},
     {"name": "ffmpeg", "version": ffmpeg_version, "rel": 1,
      "desc": "FFmpeg: ffmpeg, ffprobe, ffplay and the libav shared libraries",
      "depend": ["zlib", "sdl2"],
@@ -343,9 +339,10 @@ def main():
     args = p.parse_args()
     os.makedirs(args.output, exist_ok=True)
     built = 0
-    for port in PORTS:
-        if args.only and port["name"] not in args.only:
-            continue
+    wanted = [p for p in PORTS if not args.only or p["name"] in args.only]
+    dyn = dynports.Dyn(ROOT, BIN, LIBC_NEEDED)
+    wanted += [dyn.port(n) for n in dynports.NAMES if n in args.only]
+    for port in wanted:
         files = []
         missing = []
         for dest, src in port["files"]:
