@@ -635,6 +635,8 @@ void QPurecWindow::key(const vb_event &e)
     int qtKey = hidToQt(e.key, mods & Qt::ShiftModifier, &text);
     if (!qtKey)
         return;
+    if (vb_caps_lock() && text.size() == 1 && text.at(0).isLetter())
+        text = (mods & Qt::ShiftModifier) ? text.toLower() : text.toUpper();
     if ((mods & Qt::ControlModifier) && text.size() == 1) {
         QChar c = text.at(0);
         if (c.isLetter())
