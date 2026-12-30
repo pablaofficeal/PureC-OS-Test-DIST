@@ -314,7 +314,7 @@ build_qt() {
     PORT_SUBDIR="${DIST}/qt-src/qtbase" cmake_port qtbase-6.12.0 -DBUILD_SHARED_LIBS=ON \
         -DQT_HOST_PATH="${QT_HOST_PATH:-/usr}" -DQT_HOST_PATH_CMAKE_DIR="${QT_HOST_PATH_CMAKE_DIR:-/usr/lib/cmake}" \
         -DINSTALL_PLUGINSDIR=lib/qt6/plugins -DINSTALL_ARCHDATADIR=lib/qt6 -DINSTALL_DATADIR=share/qt6 -DINSTALL_INCLUDEDIR=include/qt6 \
-        -DQT_BUILD_EXAMPLES=OFF -DQT_BUILD_TESTS=OFF -DQT_GENERATE_SBOM=OFF -DQT_QPA_PLATFORMS="minimal;offscreen;purec" \
+        -DQT_BUILD_EXAMPLES=OFF -DQT_BUILD_TESTS=OFF -DQT_GENERATE_SBOM=OFF -DQT_QPA_PLATFORMS="minimal;offscreen;purec" -DQT_QPA_DEFAULT_PLATFORM=purec \
         -DFEATURE_gui=ON -DFEATURE_widgets=ON -DFEATURE_accessibility=ON -DFEATURE_library=ON -DFEATURE_process=ON -DFEATURE_icu=ON \
         -DFEATURE_system_zlib=ON -DFEATURE_system_freetype=ON -DFEATURE_system_harfbuzz=ON -DFEATURE_system_png=ON \
         -DFEATURE_system_jpeg=ON -DFEATURE_fontconfig=ON -DFEATURE_system_pcre2=OFF -DFEATURE_system_doubleconversion=OFF \
